@@ -1,0 +1,19 @@
+
+# Segredos
+.env
+.env.*
+
+# Chaves privadas e arquivos protegidos
+*.key
+*.pem
+*.p12
+*.pfx
+*.jks
+*.keystore
+**/private/
+
+# Python
+__pycache__/
+*.py[cod]
+venv/
+.venv/
