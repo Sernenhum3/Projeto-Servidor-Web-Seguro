@@ -19,3 +19,5 @@ venv/
 .venv/
 # Estado interno da CA raiz
 ca/raiz/*.srl
+# Arquivos de controle das CAs
+ca/intermediaria/*.srl
