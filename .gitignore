@@ -17,3 +17,5 @@ __pycache__/
 *.py[cod]
 venv/
 .venv/
+# Estado interno da CA raiz
+ca/raiz/*.srl
