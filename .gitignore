@@ -23,3 +23,5 @@ ca/raiz/*.srl
 ca/intermediaria/*.srl
 # Backups temporarios gerados pelo OpenSSL
 *.old
+# Solicitacoes temporarias de certificados
+*.csr
