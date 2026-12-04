@@ -163,3 +163,81 @@ A cadeia de certificados foi validada e as três cifras previstas nos testes for
 O redirecionamento HTTP para HTTPS e o cabeçalho HSTS também foram verificados.
 
 A autenticação mútua TLS (mTLS) ainda deverá ser configurada e testada em uma etapa posterior.
+
+## Testes de autenticação mútua (mTLS)
+
+### Objetivo
+
+Verificar se o servidor permite acesso às páginas públicas
+sem certificado de cliente e exige um certificado válido
+para acessar a área administrativa.
+
+### Teste 1 — Página pública sem certificado
+
+Foi realizado um acesso HTTPS à página inicial sem
+apresentar certificado de cliente.
+
+Resultado: HTTP 200 OK.
+
+Conclusão: a página pública permanece acessível.
+
+### Teste 2 — Área administrativa sem certificado
+
+Foi realizada uma requisição para /admin/ sem apresentar
+um certificado de cliente.
+
+Resultado: HTTP 403 Forbidden.
+
+Conclusão: o servidor bloqueou corretamente o acesso
+administrativo sem autenticação por certificado.
+
+### Teste 3 — Área administrativa com certificado válido
+
+Foi utilizada a ferramenta OpenSSL para estabelecer
+uma conexão TLS 1.3 apresentando:
+
+- Certificado do cliente: client.crt
+- Chave privada: client.key
+- Certificado da CA intermediária.
+
+A cadeia do certificado do servidor foi validada pela
+CA raiz.
+
+A requisição GET /admin/ foi enviada pela conexão TLS.
+
+Resultado: HTTP 200 OK.
+
+Conclusão: o acesso administrativo foi autorizado
+quando apresentado um certificado válido.
+
+### Resultado geral
+
+Os três testes demonstraram o funcionamento da política
+de acesso baseada em certificados digitais.
+
+A página pública aceita clientes sem certificado,
+enquanto a área administrativa exige autenticação
+mútua TLS.
+
+### Evidências
+
+Adicionar capturas de tela dos três resultados:
+
+1. Acesso público sem certificado.
+2. Acesso administrativo bloqueado (403).
+3. Acesso administrativo autorizado (200).
+
+Observação: a verificação de CRL ainda será implementada
+e testada em uma etapa posterior.
+
+
+## 4. O que falta?
+
+O mTLS já passou nos três testes de acesso. Entretanto, ainda precisamos implementar a CRL, que é exigida pelo professor junto à proteção administrativa. <FileCite ref="turn0file0" line_range_start={53} line_range_end={57} /> <FileCite ref="turn0file0" line_range_start={68} line_range_end={73} />
+
+Nossa próxima etapa será justamente a **CRL — Certificate Revocation List**.
+
+Depois de salvar os dois documentos, execute:
+
+```bash
+git status --short

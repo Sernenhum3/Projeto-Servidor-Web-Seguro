@@ -14,8 +14,11 @@ services:
       # Certificados TLS
       - ./servidor/certificados/fullchain.crt:/etc/nginx/certs/fullchain.crt:ro
       - ./servidor/certificados/private/server.key:/etc/nginx/certs/server.key:ro
+            # Autoridades certificadoras confiáveis para mTLS
+      - ./ca/cliente/ca-bundle.crt:/etc/nginx/certs/ca-bundle.crt:ro
 
       # Página inicial
       - ./servidor/site:/usr/share/nginx/html:ro
+
 
     restart: unless-stopped

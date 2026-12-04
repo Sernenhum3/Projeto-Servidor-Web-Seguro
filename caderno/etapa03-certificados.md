@@ -41,3 +41,35 @@ openssl genpkey -algorithm EC \
 -pkeyopt ec_paramgen_curve:prime256v1 \
 -aes-256-cbc \
 -out cliente/certificados/private/client.key
+```
+
+## Exportação PKCS#12
+
+O certificado do cliente foi exportado para o formato
+PKCS#12, incluindo a chave privada e o certificado
+da CA intermediária.
+
+Arquivo gerado:
+
+`cliente/certificados/client.p12`
+
+A exportação foi protegida por senha.
+
+A validação foi realizada com:
+
+```bash
+openssl pkcs12 -info \
+-in cliente/certificados/client.p12 \
+-noout
+```
+
+Resultado observado:
+
+- MAC SHA-256.
+- PBES2 com PBKDF2.
+- AES-256-CBC.
+- Shrouded Keybag.
+- Dois Certificate bags.
+
+O arquivo PKCS#12 foi protegido pelo `.gitignore`,
+não sendo publicado no GitHub.
