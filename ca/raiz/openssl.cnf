@@ -16,3 +16,46 @@ subjectKeyIdentifier = hash
 authorityKeyIdentifier = keyid:always,issuer
 basicConstraints = critical, CA:true, pathlen:1
 keyUsage = critical, keyCertSign, cRLSign
+
+[ ca ]
+default_ca = CA_raiz
+
+[ CA_raiz ]
+dir = ./ca/raiz
+database = $dir/database/index.txt
+new_certs_dir = $dir/database/newcerts
+
+certificate = $dir/root-ca.crt
+private_key = C:/CA-Offline-Grupo1/private/root-ca.key
+
+serial = $dir/database/serial
+crlnumber = $dir/database/crlnumber
+
+default_md = sha384
+default_days = 1825
+default_crl_days = 30
+
+policy = policy_raiz
+x509_extensions = v3_intermediate_ca
+crl_extensions = crl_ext
+
+unique_subject = no
+copy_extensions = none
+
+[ policy_raiz ]
+countryName = optional
+stateOrProvinceName = optional
+localityName = optional
+organizationName = optional
+organizationalUnitName = optional
+commonName = supplied
+emailAddress = optional
+
+[ v3_intermediate_ca ]
+subjectKeyIdentifier = hash
+authorityKeyIdentifier = keyid:always,issuer
+basicConstraints = critical, CA:true, pathlen:0
+keyUsage = critical, keyCertSign, cRLSign
+
+[ crl_ext ]
+authorityKeyIdentifier = keyid:always

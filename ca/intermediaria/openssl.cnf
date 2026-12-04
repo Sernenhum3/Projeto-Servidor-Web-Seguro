@@ -21,3 +21,47 @@ subjectKeyIdentifier = hash
 authorityKeyIdentifier = keyid:always,issuer
 basicConstraints = critical, CA:TRUE, pathlen:0
 keyUsage = critical, keyCertSign, cRLSign
+
+[ ca ]
+default_ca = CA_intermediaria
+
+[ CA_intermediaria ]
+dir = ./ca/intermediaria
+database = $dir/database/index.txt
+new_certs_dir = $dir/database/newcerts
+
+certificate = $dir/intermediate-ca.crt
+private_key = $dir/private/intermediate-ca.key
+
+serial = $dir/database/serial
+crlnumber = $dir/database/crlnumber
+
+default_md = sha384
+default_days = 30
+default_crl_days = 30
+
+policy = policy_intermediaria
+x509_extensions = v3_client_cert
+crl_extensions = crl_ext
+
+unique_subject = no
+copy_extensions = none
+
+[ policy_intermediaria ]
+countryName = optional
+stateOrProvinceName = optional
+localityName = optional
+organizationName = optional
+organizationalUnitName = optional
+commonName = supplied
+emailAddress = optional
+
+[ v3_client_cert ]
+basicConstraints = critical, CA:FALSE
+keyUsage = critical, digitalSignature
+extendedKeyUsage = clientAuth
+subjectKeyIdentifier = hash
+authorityKeyIdentifier = keyid,issuer
+
+[ crl_ext ]
+authorityKeyIdentifier = keyid:always

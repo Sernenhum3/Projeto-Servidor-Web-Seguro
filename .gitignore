@@ -21,3 +21,5 @@ venv/
 ca/raiz/*.srl
 # Arquivos de controle das CAs
 ca/intermediaria/*.srl
+# Backups temporarios gerados pelo OpenSSL
+*.old

@@ -19,6 +19,7 @@ services:
 
       # Página inicial
       - ./servidor/site:/usr/share/nginx/html:ro
+      - ./ca/crl/ca-chain.crl:/etc/nginx/certs/ca-chain.crl:ro
 
 
     restart: unless-stopped
