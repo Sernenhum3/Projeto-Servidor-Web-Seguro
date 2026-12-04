@@ -1,60 +1,249 @@
+# Servidor Web Seguro e Laboratório de Falhas Controladas
 
-# Servidor Web Seguro
+Projeto acadêmico de Engenharia da Computação — **Grupo 1**  
+Ambiente de laboratório isolado, com dados 100% sintéticos.
 
-Projeto academico de Engenharia da Computacao.
+## 1. Objetivo
 
-## Objetivo
-Construir um servidor web protegido por HTTPS,
-utilizando TLS 1.3 e uma Autoridade Certificadora propria.
+Construir um servidor web com HTTPS (somente TLS 1.3), uma infraestrutura própria de certificados digitais, autenticação mTLS e, nas próximas etapas, login com Argon2id, proteção de sessões e criptografia de arquivos. Depois da construção, serão executadas sete falhas controladas em um ambiente isolado.
 
-O projeto tambem contempla autenticacao, protecao
-de sessoes e criptografia de arquivos.
+## 2. Ficha de configuração — Grupo 1
 
-## Equipe
-Grupo 1
+| Parâmetro | Configuração |
+|---|---|
+| Domínio principal | `portal.clinica-aurora.lab` |
+| SANs | `portal.clinica-aurora.lab`, `www.clinica-aurora.lab`, IP `10.20.1.10` |
+| Validade | Raiz: 10 anos; intermediária: 5 anos; servidor: 90 dias; cliente: 30 dias |
+| Assinatura das CAs | ECDSA P-384 / SHA-384 |
+| Chaves do servidor e cliente | ECDSA P-256 |
+| TLS | Somente TLS 1.3 |
+| Curvas | X25519 e secp256r1 |
+| Cifras TLS 1.3 | TLS_AES_128_GCM_SHA256 e TLS_CHACHA20_POLY1305_SHA256 |
+| Meta Argon2id | Aproximadamente 150 ms; memória máxima de 64 MiB; 2 threads |
 
-## Configuracao
-- Dominio: portal.clinica-aurora.lab
-- SAN: portal.clinica-aurora.lab
-- SAN: www.clinica-aurora.lab
-- IP: 10.20.1.10
-- CA: ECDSA P-384
-- Servidor e cliente: ECDSA P-256
-- TLS: 1.3
-- Argon2id: aproximadamente 150 ms
-- Memoria maxima: 64 MiB
-- Threads: 2
+## 3. Acesso ao repositório
 
-## Tecnologias
-- OpenSSL
-- Docker
-- Docker Compose
-- Nginx
-- Python
-- Git e GitHub
+O repositório é privado. Para acessá-lo, sua conta GitHub precisa ter permissão de colaborador.
 
-## Estrutura
-- ca/: Autoridade Certificadora.
-- servidor/: Servidor HTTPS.
-- app/: Aplicacao web.
-- caderno/: Registros de laboratorio.
+Clone o projeto:
 
-## Seguranca
-- Nao publicar chaves privadas.
-- Nao publicar senhas.
-- Utilizar dados sinteticos.
-- Manter a CA raiz offline.
-- Executar falhas somente no ambiente isolado.
+```bash
+git clone https://github.com/Sernenhum3/Projeto-Servidor-Web-Seguro.git
+cd Projeto-Servidor-Web-Seguro
+```
 
-## Andamento
-- [x] Estrutura inicial
-- [x] CA raiz
-- [x] CA intermediaria
-- [ ] Certificado do servidor
-- [ ] Certificado do cliente
-- [ ] CRL
-- [ ] Servidor HTTPS
-- [ ] Login com Argon2id
-- [ ] Protecao de sessoes
-- [ ] Criptografia de arquivos
-- [ ] Sete falhas controladas
+Abra no VS Code:
+
+```bash
+code .
+```
+
+Para atualizar uma cópia já existente:
+
+```bash
+git pull origin main
+```
+
+## 4. Requisitos para executar o laboratório
+
+Na máquina local, instale e inicie:
+
+- Git for Windows, usando Git Bash;
+- Docker Desktop com o mecanismo Linux em execução;
+- Docker Compose v2;
+- OpenSSL disponível no Git Bash.
+
+Confira as ferramentas:
+
+```bash
+git --version
+docker --version
+docker compose version
+openssl version
+```
+
+## 5. Arquivos locais necessários
+
+**O repositório não contém chaves privadas nem senhas.** Isso é intencional. Um clone do GitHub, sozinho, não é suficiente para iniciar o servidor: os arquivos privados devem ser gerados localmente ou provisionados pelo procedimento autorizado da equipe.
+
+O serviço Nginx precisa, no mínimo, dos seguintes arquivos:
+
+- `servidor/certificados/fullchain.crt` — certificado do servidor e cadeia intermediária;
+- `servidor/certificados/private/server.key` — chave privada do servidor;
+- `ca/cliente/ca-bundle.crt` — autoridades confiáveis para mTLS;
+- `ca/crl/ca-chain.crl` — CRLs usadas na verificação;
+- `servidor/site/` — páginas servidas pelo Nginx.
+
+Para testar o acesso administrativo com mTLS, também são necessários:
+
+- `cliente/certificados/client.crt`;
+- `cliente/certificados/private/client.key`;
+- `ca/intermediaria/intermediate-ca.crt`;
+- `ca/raiz/root-ca.crt`.
+
+A chave privada da CA raiz permanece fora do repositório, no armazenamento offline do responsável pela CA. A chave da CA intermediária também deve permanecer protegida. **Nunca envie chaves privadas, arquivos PKCS#12 com credenciais ou senhas para o GitHub, nem compartilhe a chave privada de um integrante com outro.** Cada usuário deve manter sua própria chave de cliente.
+
+Antes de iniciar, confira os arquivos locais:
+
+```bash
+test -f servidor/certificados/fullchain.crt && echo "fullchain: OK" || echo "fullchain: FALTA"
+test -f servidor/certificados/private/server.key && echo "server.key: OK" || echo "server.key: FALTA"
+test -f ca/cliente/ca-bundle.crt && echo "ca-bundle: OK" || echo "ca-bundle: FALTA"
+test -f ca/crl/ca-chain.crl && echo "CRL: OK" || echo "CRL: FALTA"
+```
+
+Se algum arquivo necessário estiver faltando, não tente contornar a proteção nem procure uma chave privada no histórico do Git. Gere uma chave local e siga o procedimento de emissão de certificado da equipe.
+
+## 6. Iniciar e administrar o servidor
+
+Com o Docker Desktop em execução e os arquivos locais necessários presentes, na raiz do repositório execute:
+
+Validar o Compose:
+
+```bash
+docker compose config
+```
+
+Iniciar o Nginx:
+
+```bash
+docker compose up -d
+```
+
+Conferir o contêiner:
+
+```bash
+docker compose ps
+```
+
+Validar a configuração do Nginx:
+
+```bash
+docker compose exec nginx nginx -t
+```
+
+Consultar os logs:
+
+```bash
+docker compose logs --since=10m nginx
+```
+
+Parar o ambiente:
+
+```bash
+docker compose down
+```
+
+## 7. Acessar e testar o portal local
+
+O serviço utiliza o domínio `portal.clinica-aurora.lab`. Para os testes pelo terminal, use `--resolve` para direcionar o domínio ao servidor local sem precisar alterar o DNS:
+
+**Página pública — HTTPS:**
+
+```bash
+curl --cacert ca/raiz/root-ca.crt \
+  --resolve portal.clinica-aurora.lab:443:127.0.0.1 \
+  https://portal.clinica-aurora.lab/
+```
+
+Em algumas instalações do curl para Windows (Schannel), a verificação de revogação do certificado do servidor pode exigir uma adaptação para o teste local. Se isso ocorrer, use `--ssl-no-revoke` apenas nesse teste de laboratório e registre a condição; não desative a validação do certificado ou do hostname.
+
+**Área administrativa sem certificado de cliente:**
+
+```bash
+curl -i --cacert ca/raiz/root-ca.crt \
+  --resolve portal.clinica-aurora.lab:443:127.0.0.1 \
+  https://portal.clinica-aurora.lab/admin/
+```
+
+Resultado esperado: `HTTP 403 Forbidden`.
+
+**Área administrativa com certificado de cliente válido (mTLS):**
+
+```bash
+openssl s_client \
+  -connect 127.0.0.1:443 \
+  -servername portal.clinica-aurora.lab \
+  -tls1_3 \
+  -cert cliente/certificados/client.crt \
+  -cert_chain ca/intermediaria/intermediate-ca.crt \
+  -key cliente/certificados/private/client.key \
+  -CAfile ca/raiz/root-ca.crt \
+  -verify 2 \
+  -verify_hostname portal.clinica-aurora.lab \
+  -verify_return_error \
+  -quiet
+```
+
+Digite a senha da chave do cliente diretamente no terminal, se for solicitada. Quando a sessão OpenSSL estiver conectada, digite **dentro da sessão OpenSSL** (não no prompt do Git Bash):
+
+```http
+GET /admin/ HTTP/1.1
+Host: portal.clinica-aurora.lab
+Connection: close
+```
+
+Pressione Enter duas vezes depois da última linha. Resultado esperado: `HTTP 200 OK`.
+
+Atualmente, `/admin/` apresenta uma página HTML estática protegida por mTLS. O login da aplicação ainda será implementado na etapa de Argon2id.
+
+## 8. CRL — revogação de certificados
+
+As CRLs da CA intermediária e da CA raiz são reunidas em `ca/crl/ca-chain.crl` e configuradas no Nginx por meio de `ssl_crl`.
+
+Os testes já realizados demonstraram:
+- certificado de cliente válido: aceito pelo Nginx (`HTTP 200 OK`);
+- certificado de teste revogado: rejeitado pelo Nginx (`HTTP 400 — SSL certificate error`).
+
+A emissão, revogação, geração e validação das CRLs estão registradas em [caderno/etapa06-crl.md](caderno/etapa06-crl.md).
+
+**Pendência do enunciado:** ainda é necessário publicar a CRL por HTTP, incluir a URL na extensão CRL Distribution Points dos certificados aplicáveis e justificar no relatório o intervalo de atualização. Os certificados atualmente emitidos não possuem essa extensão.
+
+## 9. Documentação do laboratório
+
+- [Criação da CA raiz](caderno/etapa02-ca-raiz.md)
+- [Emissão dos certificados](caderno/etapa03-certificados.md)
+- [Configuração do servidor HTTPS e mTLS](caderno/etapa05-servidor.md)
+- [Geração, revogação e integração da CRL](caderno/etapa06-crl.md)
+- `caderno/falhas/` — registros das falhas controladas, a serem preenchidos na Parte 2.
+
+O caderno deve registrar hipóteses antes dos testes, comandos executados, evidências, conclusões e, nas falhas, correções e retestes. Nunca inclua chaves privadas ou senhas.
+
+## 10. Andamento conforme o enunciado
+
+### Parte 1 — Construção
+
+| Etapa | Situação | Observação |
+|---|---|---|
+| 1. Ambiente e ficha | Concluída | Repositório, estrutura e ficha do Grupo 1 registrados. |
+| 2. CA | Concluída | CA raiz e intermediária criadas e validadas. |
+| 3. Certificados | Concluída | Certificados de servidor e cliente emitidos e cadeia verificada. |
+| 4. CRL | Em andamento | CRLs geradas, revogação testada e Nginx integrado; falta publicação HTTP, extensão CRL Distribution Points e justificativa do intervalo. |
+| 5. Servidor web | Em andamento | HTTPS TLS 1.3, HSTS e mTLS funcionando; faltam verificações complementares previstas no enunciado, como teste de recusa de TLS 1.2, testssl.sh e confiança no navegador do laboratório. |
+| 6. Login | Pendente | Implementar autenticação com Argon2id e medir pelo menos 20 combinações de parâmetros dentro dos limites da ficha. |
+| 7. Sessão | Pendente | Cookie Secure, HttpOnly e SameSite; token assinado com HMAC-SHA-256 e comparação em tempo constante. |
+| 8. Dados em repouso | Pendente | Criptografia AEAD, DEK por arquivo e proteção da chave mestra. |
+
+### Parte 2 — Sete falhas controladas
+
+**Ainda não iniciada como etapa formal.** O teste de revogação feito durante a construção da CRL foi uma validação funcional da Parte 1; não substitui o exercício controlado número 3.
+
+As sete falhas exigidas são:
+
+1. Certificado expirado ou SAN incorreto.
+2. CA intermediária sem pathLen e keyUsage adequados.
+3. Certificado de cliente revogado.
+4. Versões antigas de TLS ou cifras fracas.
+5. Hashes MD5 ou SHA-256 sem sal, em comparação com Argon2id.
+6. Reutilização de nonce em AEAD.
+7. Cookie ou token desprotegido.
+
+A Parte 2 será feita **uma falha por vez**, em branch, cópia ou contêiner separado da versão estável. Para cada falha, registrar: hipótese antes da execução, injeção da falha, evidência, correção e reteste. Usar somente dados sintéticos e o ambiente do laboratório.
+
+## 11. Regras de segurança
+
+- Não versionar chaves privadas, senhas, arquivos `.env` ou PKCS#12 com material secreto.
+- Manter a chave privada da CA raiz offline e fora do repositório.
+- Não utilizar dados reais.
+- Executar falhas somente no ambiente isolado do projeto.
+- Não desativar a validação de certificados para fazer os testes passarem.
