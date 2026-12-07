@@ -1,0 +1,11 @@
+[server_cert]
+basicConstraints = critical, CA:FALSE
+keyUsage = critical, digitalSignature
+extendedKeyUsage = serverAuth
+subjectKeyIdentifier = hash
+authorityKeyIdentifier = keyid,issuer
+subjectAltName = @alt_names
+
+[alt_names]
+DNS.1 = portal-errado.clinica-aurora.lab
+DNS.2 = www-errado.clinica-aurora.lab
