@@ -1,177 +1,98 @@
-
 # Etapa 06 — Lista de Certificados Revogados (CRL)
 
 ## 1. Objetivo
 
-Implementar a revogação de certificados digitais utilizando CRL (Certificate Revocation List), assinadas pela CA intermediária e pela CA raiz.
+Implementar a revogação de certificados digitais utilizando CRLs (Certificate Revocation Lists), emitidas pela CA raiz e pela CA intermediária.
 
-A CRL combinada é utilizada pelo Nginx para verificar a validade dos certificados apresentados pelos clientes durante a autenticação mTLS.
+As listas são utilizadas pelo Nginx para verificar certificados durante a autenticação mTLS.
 
-## 2. Preparação dos bancos de dados
+## 2. Bancos de dados das CAs
 
-Foram criados bancos separados para as autoridades certificadoras:
+Foram configurados bancos separados para cada autoridade certificadora:
 
-- `ca/intermediaria/database/`
 - `ca/raiz/database/`
+- `ca/intermediaria/database/`
 
-Cada banco utiliza:
-- `index.txt`: registros dos certificados.
-- `serial`: próximo número de série.
-- `crlnumber`: numeração das CRLs.
-- `newcerts/`: certificados emitidos.
+Cada banco mantém os registros de certificados emitidos, números de série e numeração das CRLs.
 
-### Inicialização dos bancos
+Os arquivos de controle devem ser preservados, pois armazenam o estado operacional das CAs.
 
-Na primeira configuração, os bancos foram inicializados com:
+## 3. Emissão e revogação
 
-- CA intermediária: próximo serial `...D0F`.
-- CA raiz: próximo serial `...01EF`.
-- Contador inicial das CRLs: `01`.
+Foi emitido um certificado de teste pela CA intermediária e, em seguida, realizada sua revogação.
 
-Os arquivos de controle atuais são mantidos nos respectivos diretórios `database/`. Não reinicializar esses arquivos após a emissão de certificados, pois eles armazenam o estado operacional das autoridades certificadoras.
-
-Os números iniciais foram definidos acima dos números de série já utilizados pelas respectivas autoridades.
-
-
-## 3. Emitir e revogar um certificado de teste
-
-Gerar a chave privada de teste:
-
-```bash
-openssl genpkey -algorithm EC \
--pkeyopt ec_paramgen_curve:prime256v1 \
--out ca/intermediaria/private/revogacao-teste.key
-```
-
-Criar a solicitação:
-
-```bash
-MSYS_NO_PATHCONV=1 openssl req -new -sha384 \
--key ca/intermediaria/private/revogacao-teste.key \
--out ca/intermediaria/database/revogacao-teste.csr \
--subj "/C=BR/ST=Mato Grosso/O=Clinica Aurora Lab/OU=Grupo 1 - Seguranca de Dados/CN=teste-revogacao.clinica-aurora.lab"
-```
-
-Emitir o certificado pela CA intermediária:
-
-```bash
-openssl ca -config ca/intermediaria/openssl.cnf \
--in ca/intermediaria/database/revogacao-teste.csr \
--out ca/intermediaria/database/revogacao-teste.crt \
--batch -notext
-```
-
-Revogar o certificado:
+A revogação foi registrada no banco de dados da autoridade certificadora por meio do comando:
 
 ```bash
 openssl ca -config ca/intermediaria/openssl.cnf \
 -revoke ca/intermediaria/database/revogacao-teste.crt
 ```
 
-## 4. Gerar as CRLs
+## 4. Geração das CRLs
 
-CRL da CA intermediária:
+Gerar a CRL da CA intermediária:
 
 ```bash
 openssl ca -config ca/intermediaria/openssl.cnf \
 -gencrl -out ca/intermediaria/intermediate-ca.crl
 ```
 
-CRL da CA raiz:
+Gerar a CRL da CA raiz:
 
 ```bash
 openssl ca -config ca/raiz/openssl.cnf \
 -gencrl -out ca/raiz/root-ca.crl
 ```
 
-Reunir as duas listas:
+As duas autoridades utilizam validade de 30 dias, definida por `default_crl_days` nos respectivos arquivos `openssl.cnf`.
 
-```bash
-mkdir -p ca/crl
+As listas foram reunidas em `ca/crl/ca-chain.crl` para utilização pelo Nginx.
 
-cat ca/intermediaria/intermediate-ca.crl \
-ca/raiz/root-ca.crl \
-> ca/crl/ca-chain.crl
-```
+## 5. Validação
 
-## 5. Validar as CRLs
+As assinaturas das duas CRLs foram verificadas com OpenSSL, ambas retornando `verify OK`.
 
-Verificar a assinatura da CRL intermediária:
+Também foram realizados testes de validação da cadeia:
 
-```bash
-openssl crl -in ca/intermediaria/intermediate-ca.crl \
--noout -verify \
--CAfile ca/intermediaria/intermediate-ca.crt
-```
+- Certificado válido: verificação aprovada.
+- Certificado revogado: rejeitado com erro 23 (`certificate revoked`).
 
-Verificar a assinatura da CRL raiz:
+## 6. Publicação e integração com Nginx
 
-```bash
-openssl crl -in ca/raiz/root-ca.crl \
--noout -verify \
--CAfile ca/raiz/root-ca.crt
-```
+As CRLs são disponibilizadas por HTTP:
 
-Verificar o cliente válido:
+- `http://portal.clinica-aurora.lab/crl/root-ca.crl`
+- `http://portal.clinica-aurora.lab/crl/intermediate-ca.crl`
 
-```bash
-openssl verify -crl_check_all \
--CAfile ca/raiz/root-ca.crt \
--untrusted ca/intermediaria/intermediate-ca.crt \
--CRLfile ca/crl/ca-chain.crl \
-cliente/certificados/client.crt
-```
+Os arquivos são publicados em formato DER no diretório `servidor/site/crl/`.
 
-Verificar o certificado revogado:
-
-```bash
-openssl verify -crl_check_all \
--CAfile ca/raiz/root-ca.crt \
--untrusted ca/intermediaria/intermediate-ca.crt \
--CRLfile ca/crl/ca-chain.crl \
-ca/intermediaria/database/revogacao-teste.crt
-```
-
-Resultado esperado:
-- Cliente válido: `OK`.
-- Certificado revogado: erro 23 (`certificate revoked`).
-
-## 6. Integrar ao Nginx
-
-No `docker-compose.yml`, montar a CRL:
-
-```yaml
-- ./ca/crl/ca-chain.crl:/etc/nginx/certs/ca-chain.crl:ro
-```
-
-No bloco HTTPS de `servidor/nginx/nginx.conf`, configurar:
+No Nginx, a CRL combinada é configurada por meio de:
 
 ```nginx
 ssl_crl /etc/nginx/certs/ca-chain.crl;
 ```
 
-Recriar o container:
+O arquivo é montado no container como somente leitura.
 
-```bash
-docker compose up -d --force-recreate nginx
-```
+Após a atualização, as CRLs locais foram comparadas com os arquivos publicados e baixados por HTTP. Ambas as comparações foram aprovadas.
 
-Validar a configuração:
-
-```bash
-docker compose exec nginx nginx -t
-```
-
-## 7. Resultados dos testes
+## 7. Resultados
 
 | Teste | Resultado |
 |---|---|
 | Assinatura das CRLs | Aprovado |
-| Certificado de cliente válido | HTTP 200 OK |
-| Certificado de cliente revogado | HTTP 400 - SSL certificate error |
+| Certificado válido | Aceito na autenticação TLS |
+| Certificado revogado | Rejeitado pelo Nginx (HTTP 400) |
+| Publicação HTTP das CRLs | Aprovada |
+| Comparação dos arquivos publicados | Aprovada |
+| Validade configurada | 30 dias |
+
+O certificado válido também apresentou redirecionamento HTTP 301 ao acessar `/admin`, devido ao redirecionamento para `/admin/`.
 
 ## 8. Resultado final
 
-A implementação confirmou que o Nginx aceita certificados válidos e rejeita certificados revogados durante a autenticação mTLS.
+A implementação demonstrou a emissão, revogação, publicação e validação das CRLs.
+
+O Nginx utiliza a lista combinada durante a autenticação mTLS, aceitando certificados válidos e rejeitando certificados revogados.
 
 As chaves privadas permanecem fora do versionamento.

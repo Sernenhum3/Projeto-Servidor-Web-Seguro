@@ -62,6 +62,21 @@ keyUsage = critical, digitalSignature
 extendedKeyUsage = clientAuth
 subjectKeyIdentifier = hash
 authorityKeyIdentifier = keyid,issuer
+crlDistributionPoints = URI:http://portal.clinica-aurora.lab/crl/intermediate-ca.crl
 
 [ crl_ext ]
 authorityKeyIdentifier = keyid:always
+
+[ v3_server_cert ]
+basicConstraints = critical, CA:FALSE
+keyUsage = critical, digitalSignature
+extendedKeyUsage = serverAuth
+subjectKeyIdentifier = hash
+authorityKeyIdentifier = keyid,issuer
+subjectAltName = @server_alt_names
+crlDistributionPoints = URI:http://portal.clinica-aurora.lab/crl/intermediate-ca.crl
+
+[ server_alt_names ]
+DNS.1 = portal.clinica-aurora.lab
+DNS.2 = www.clinica-aurora.lab
+IP.1 = 10.20.1.10

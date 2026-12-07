@@ -29,3 +29,4 @@ basicConstraints = critical, CA:FALSE
 keyUsage = critical, digitalSignature
 extendedKeyUsage = serverAuth
 subjectAltName = @alt_names
+crlDistributionPoints = URI:http://portal.clinica-aurora.lab/crl/intermediate-ca.crl

@@ -1,0 +1,2 @@
+R	311130195036Z	261207065916Z,superseded	04DB068DD221C3063B549037F8EF036B2DA901EE	unknown	/C=BR/ST=Mato Grosso/O=Clinica Aurora Lab/OU=Grupo 1 - Seguranca de Dados/CN=CA Intermediaria Clinica Aurora Lab
+V	311206061611Z		04DB068DD221C3063B549037F8EF036B2DA901EF	unknown	/C=BR/ST=Mato Grosso/O=Clinica Aurora Lab/OU=Grupo 1 - Seguranca de Dados/CN=CA Intermediaria Clinica Aurora Lab

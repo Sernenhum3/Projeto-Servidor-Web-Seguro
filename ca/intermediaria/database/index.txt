@@ -1,1 +1,5 @@
 R	270103135703Z	261204140027Z	75298DC03CC48D381C742D830AB77496759F2D0F	unknown	/C=BR/ST=Mato Grosso/O=Clinica Aurora Lab/OU=Grupo 1 - Seguranca de Dados/CN=teste-revogacao.clinica-aurora.lab
+R	270303023601Z	261207065547Z,superseded	75298DC03CC48D381C742D830AB77496759F2D0C	unknown	/C=BR/ST=Mato Grosso/O=Clinica Aurora Lab/OU=Grupo 1 - Seguranca de Dados/CN=portal.clinica-aurora.lab
+R	270102220746Z	261207065801Z,superseded	75298DC03CC48D381C742D830AB77496759F2D0E	unknown	/C=BR/ST=Mato Grosso/O=Clinica Aurora Lab/OU=Grupo 1 - Seguranca de Dados/CN=cliente-teste.clinica-aurora.lab
+V	270307062419Z		75298DC03CC48D381C742D830AB77496759F2D10	unknown	/C=BR/ST=Mato Grosso/O=Clinica Aurora Lab/OU=Grupo 1 - Seguranca de Dados/CN=portal.clinica-aurora.lab
+V	270106062431Z		75298DC03CC48D381C742D830AB77496759F2D11	unknown	/C=BR/ST=Mato Grosso/O=Clinica Aurora Lab/OU=Grupo 1 - Seguranca de Dados/CN=cliente-teste.clinica-aurora.lab
