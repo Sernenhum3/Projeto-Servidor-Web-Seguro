@@ -36,3 +36,6 @@ app/instance/*.sqlite3
 
 # Arquivos criptografados armazenados localmente
 app/instance/arquivos/
+
+# Arquivos auxiliares de numeração do OpenSSL
+**/*.srl
