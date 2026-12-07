@@ -1,0 +1,78 @@
+
+{% extends "base.html" %}
+
+{% block titulo %}Cadastro — Clínica Aurora{% endblock %}
+
+{% block conteudo %}
+<section class="cartao-autenticacao">
+
+    <div class="cabecalho-cartao">
+        <div class="icone-seguranca">✦</div>
+        <span class="etiqueta">NOVO CADASTRO</span>
+
+        <h1>Crie sua conta</h1>
+        <p>Preencha os dados para acessar o portal seguro.</p>
+    </div>
+
+    <form method="POST" action="{{ url_for('autenticacao.cadastro') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="campo">
+            <label for="nome_usuario">Nome de usuário</label>
+            <input
+                type="text"
+                id="nome_usuario"
+                name="nome_usuario"
+                placeholder="Escolha seu usuário"
+                minlength="3"
+                maxlength="32"
+                autocomplete="username"
+                required
+            >
+            <small>Use de 3 a 32 letras, números, pontos, hífens ou sublinhados.</small>
+        </div>
+
+        <div class="campo">
+            <label for="senha">Senha</label>
+            <input
+                type="password"
+                id="senha"
+                name="senha"
+                placeholder="Crie uma senha"
+                minlength="12"
+                autocomplete="new-password"
+                required
+            >
+            <small>Utilize pelo menos 12 caracteres.</small>
+        </div>
+
+        <div class="campo">
+            <label for="confirmacao">Confirmar senha</label>
+            <input
+                type="password"
+                id="confirmacao"
+                name="confirmacao"
+                placeholder="Digite a senha novamente"
+                minlength="12"
+                autocomplete="new-password"
+                required
+            >
+        </div>
+
+        <button type="submit" class="botao-principal">
+            Criar minha conta
+        </button>
+    </form>
+
+    <p class="texto-alternativo">
+        Já possui uma conta?
+        <a href="{{ url_for('autenticacao.login') }}">Entrar</a>
+    </p>
+
+    <div class="aviso-seguranca">
+        <span>●</span>
+        Sua senha será protegida com Argon2id
+    </div>
+
+</section>
+{% endblock %}

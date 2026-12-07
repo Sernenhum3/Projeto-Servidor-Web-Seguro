@@ -1,0 +1,38 @@
+
+{% extends "base.html" %}
+
+{% block titulo %}Painel — Clínica Aurora{% endblock %}
+
+{% block conteudo %}
+<section class="painel">
+
+    <div class="painel-cabecalho">
+        <span class="etiqueta">ÁREA DO USUÁRIO</span>
+        <h1>Olá, {{ nome_usuario }}!</h1>
+        <p>Você entrou no Portal Seguro da Clínica Aurora.</p>
+    </div>
+
+    <div class="cartao-status">
+        <div class="status-icone">✓</div>
+        <div>
+            <strong>Autenticação realizada</strong>
+            <p>Sua sessão está ativa.</p>
+        </div>
+    </div>
+
+    <div class="cartao-informacao">
+        <h2>Segurança da conta</h2>
+        <p>
+            A senha da sua conta é armazenada utilizando
+            o algoritmo Argon2id, sem guardar a senha original.
+        </p>
+        <span class="selo">Proteção de senha ativa</span>
+    </div>
+
+    <form action="{{ url_for('autenticacao.logout') }}" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="botao-secundario">Encerrar sessão</button>
+    </form>
+
+</section>
+{% endblock %}

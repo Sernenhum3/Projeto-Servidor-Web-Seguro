@@ -1,0 +1,61 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block titulo %}Clínica Aurora{% endblock %}</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+    <header class="topbar">
+        <a class="marca" href="{{ url_for('autenticacao.inicio') }}">
+            <span class="marca-icone">A</span>
+            <span>
+                <strong>Clínica Aurora</strong>
+                <small>PORTAL SEGURO</small>
+            </span>
+        </a>
+
+        <nav>
+            {% if session.get("usuario_id") %}
+                <a href="{{ url_for('autenticacao.painel') }}">Painel</a>
+
+                <form action="{{ url_for('autenticacao.logout') }}" method="POST" class="form-sair">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="link-sair">Sair</button>
+                </form>
+            {% else %}
+                <a href="{{ url_for('autenticacao.login') }}">Entrar</a>
+                <a href="{{ url_for('autenticacao.cadastro') }}" class="nav-destaque">Criar conta</a>
+            {% endif %}
+        </nav>
+    </header>
+
+    <main class="container">
+
+        {% with mensagens = get_flashed_messages(with_categories=true) %}
+            {% if mensagens %}
+                <section class="mensagens" aria-live="polite">
+                    {% for categoria, mensagem in mensagens %}
+                        <div class="mensagem mensagem-{{ categoria }}">
+                            {{ mensagem }}
+                        </div>
+                    {% endfor %}
+                </section>
+            {% endif %}
+        {% endwith %}
+
+        {% block conteudo %}{% endblock %}
+
+    </main>
+
+    <footer class="rodape">
+        <span>Clínica Aurora</span>
+        <span>Grupo 1 · Segurança de Dados</span>
+    </footer>
+
+</body>
+</html>

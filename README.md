@@ -5,7 +5,7 @@ Ambiente de laboratório isolado, com dados 100% sintéticos.
 
 ## 1. Objetivo
 
-Construir um servidor web com HTTPS (somente TLS 1.3), uma infraestrutura própria de certificados digitais, autenticação mTLS e, nas próximas etapas, login com Argon2id, proteção de sessões e criptografia de arquivos. Depois da construção, serão executadas sete falhas controladas em um ambiente isolado.
+Construir um servidor web com HTTPS (somente TLS 1.3), uma infraestrutura própria de certificados digitais, autenticação mTLS e uma aplicação Flask com login protegido por Argon2id e sessões assinadas com HMAC-SHA-256. Também serão implementadas a criptografia de arquivos e sete falhas controladas em um ambiente isolado.
 
 ## 2. Ficha de configuração — Grupo 1
 
@@ -94,23 +94,40 @@ test -f ca/crl/ca-chain.crl && echo "CRL: OK" || echo "CRL: FALTA"
 
 Se algum arquivo necessário estiver faltando, não tente contornar a proteção nem procure uma chave privada no histórico do Git. Gere uma chave local e siga o procedimento de emissão de certificado da equipe.
 
+### Configuração local da aplicação Flask
+
+O Compose lê as chaves da aplicação a partir de `app/.env`. Crie esse arquivo uma única vez, na raiz do repositório, com o Git Bash:
+
+```bash
+if [ ! -f app/.env ]; then
+  printf "FLASK_SECRET_KEY=%s\nAUTH_TOKEN_SECRET=%s\n" \
+    "$(openssl rand -hex 32)" \
+    "$(openssl rand -hex 32)" > app/.env
+  echo "app/.env criado."
+else
+  echo "app/.env já existe; arquivo preservado."
+fi
+```
+
+As duas variáveis recebem chaves aleatórias distintas. `app/.env` é um arquivo local ignorado pelo Git; não o publique nem compartilhe. Não regenere essas chaves a cada inicialização: a troca invalida as sessões e os tokens emitidos anteriormente.
+
 ## 6. Iniciar e administrar o servidor
 
-Com o Docker Desktop em execução e os arquivos locais necessários presentes, na raiz do repositório execute:
+Com o Docker Desktop em execução, os arquivos locais necessários presentes e `app/.env` configurado, execute os comandos na raiz do repositório.
 
-Validar o Compose:
-
-```bash
-docker compose config
-```
-
-Iniciar o Nginx:
+Validar o Compose sem imprimir valores das variáveis de ambiente:
 
 ```bash
-docker compose up -d
+docker compose config --quiet
 ```
 
-Conferir o contêiner:
+Construir e iniciar a aplicação Flask/Gunicorn e o Nginx:
+
+```bash
+docker compose up -d --build
+```
+
+Conferir os serviços:
 
 ```bash
 docker compose ps
@@ -122,13 +139,13 @@ Validar a configuração do Nginx:
 docker compose exec nginx nginx -t
 ```
 
-Consultar os logs:
+Consultar os logs dos dois serviços:
 
 ```bash
-docker compose logs --since=10m nginx
+docker compose logs --since=10m flask-app nginx
 ```
 
-Parar o ambiente:
+Parar o ambiente sem apagar o banco local:
 
 ```bash
 docker compose down
@@ -136,17 +153,41 @@ docker compose down
 
 ## 7. Acessar e testar o portal local
 
-O serviço utiliza o domínio `portal.clinica-aurora.lab`. Para os testes pelo terminal, use `--resolve` para direcionar o domínio ao servidor local sem precisar alterar o DNS:
+O serviço utiliza o domínio `portal.clinica-aurora.lab`.
 
-**Página pública — HTTPS:**
+Para abrir no navegador do Windows, adicione ao arquivo `C:\Windows\System32\drivers\etc\hosts` (editado como administrador):
+
+```text
+127.0.0.1 portal.clinica-aurora.lab
+127.0.0.1 www.clinica-aurora.lab
+```
+
+Depois, limpe o cache DNS em um PowerShell como administrador:
+
+```powershell
+ipconfig /flushdns
+```
+
+Para que o Chrome confie no certificado do laboratório, importe `ca/raiz/root-ca.crt` no repositório **Autoridades de Certificação Raiz Confiáveis** do Windows. Importe somente o certificado público da raiz; nunca importe nem compartilhe a chave privada `root-ca.key`.
+
+Para os testes pelo terminal, use `--resolve` para direcionar o domínio ao servidor local sem depender do arquivo `hosts`:
+
+**Página de login — HTTPS:**
 
 ```bash
 curl --cacert ca/raiz/root-ca.crt \
   --resolve portal.clinica-aurora.lab:443:127.0.0.1 \
-  https://portal.clinica-aurora.lab/
+  https://portal.clinica-aurora.lab/login
 ```
 
 Em algumas instalações do curl para Windows (Schannel), a verificação de revogação do certificado do servidor pode exigir uma adaptação para o teste local. Se isso ocorrer, use `--ssl-no-revoke` apenas nesse teste de laboratório e registre a condição; não desative a validação do certificado ou do hostname.
+
+As rotas públicas da aplicação são:
+
+- `/cadastro` — criação de conta;
+- `/login` — autenticação;
+- `/painel` — área do usuário autenticado;
+- `/logout` — encerramento da sessão por POST.
 
 **Área administrativa sem certificado de cliente:**
 
@@ -185,13 +226,14 @@ Connection: close
 
 Pressione Enter duas vezes depois da última linha. Resultado esperado: `HTTP 200 OK`.
 
-Atualmente, `/admin/` apresenta uma página HTML estática protegida por mTLS. O login da aplicação ainda será implementado na etapa de Argon2id.
+Atualmente, `/admin/` apresenta uma página HTML estática protegida por mTLS. As rotas públicas `/cadastro`, `/login` e `/painel` são servidas pela aplicação Flask atrás do Nginx, com senhas protegidas por Argon2id e token de autenticação assinado com HMAC-SHA-256.
 
 ## 8. CRL — revogação de certificados
 
 As CRLs da CA intermediária e da CA raiz são reunidas em `ca/crl/ca-chain.crl` e configuradas no Nginx por meio de `ssl_crl`.
 
 Os testes já realizados demonstraram:
+
 - certificado de cliente válido: aceito pelo Nginx (`HTTP 200 OK`);
 - certificado de teste revogado: rejeitado pelo Nginx (`HTTP 400 — SSL certificate error`).
 
@@ -205,7 +247,9 @@ A emissão, revogação, geração e validação das CRLs estão registradas em 
 - [Emissão dos certificados](caderno/etapa03-certificados.md)
 - [Configuração do servidor HTTPS e mTLS](caderno/etapa05-servidor.md)
 - [Geração, revogação e integração da CRL](caderno/etapa06-crl.md)
-- `caderno/falhas/` — registros das falhas controladas, a serem preenchidos na Parte 2.
+- [Login com Argon2id](caderno/etapa06-login.md)
+- [Proteção de sessão com HMAC-SHA-256](caderno/etapa07-sessao.md)
+- `caderno/falhas/` — registros das falhas controladas da Parte 2.
 
 O caderno deve registrar hipóteses antes dos testes, comandos executados, evidências, conclusões e, nas falhas, correções e retestes. Nunca inclua chaves privadas ou senhas.
 
@@ -219,9 +263,9 @@ O caderno deve registrar hipóteses antes dos testes, comandos executados, evid�
 | 2. CA | Concluída | CA raiz e intermediária criadas e validadas. |
 | 3. Certificados | Concluída | Certificados de servidor e cliente emitidos e cadeia verificada. |
 | 4. CRL | Em andamento | CRLs geradas, revogação testada e Nginx integrado; falta publicação HTTP, extensão CRL Distribution Points e justificativa do intervalo. |
-| 5. Servidor web | Em andamento | HTTPS TLS 1.3, HSTS e mTLS funcionando; faltam verificações complementares previstas no enunciado, como teste de recusa de TLS 1.2, testssl.sh e confiança no navegador do laboratório. |
-| 6. Login | Pendente | Implementar autenticação com Argon2id e medir pelo menos 20 combinações de parâmetros dentro dos limites da ficha. |
-| 7. Sessão | Pendente | Cookie Secure, HttpOnly e SameSite; token assinado com HMAC-SHA-256 e comparação em tempo constante. |
+| 5. Servidor web | Em andamento | HTTPS TLS 1.3, HSTS, mTLS e confiança da CA raiz no Chrome funcionando; faltam o teste formal de recusa de TLS 1.2 e a verificação com testssl.sh. |
+| 6. Login | Concluída | Cadastro e autenticação Flask com Argon2id, medições de parâmetros e hashes com salts aleatórios. |
+| 7. Sessão | Concluída | Cookies protegidos, validade de 30 minutos, token HMAC-SHA-256 e testes de adulteração e logout. |
 | 8. Dados em repouso | Pendente | Criptografia AEAD, DEK por arquivo e proteção da chave mestra. |
 
 ### Parte 2 — Sete falhas controladas

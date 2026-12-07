@@ -1,7 +1,28 @@
+
 services:
+  flask-app:
+    build:
+      context: .
+      dockerfile: app/Dockerfile
+    container_name: portal-clinica-app
+
+    env_file:
+      - ./app/.env
+
+    environment:
+      COOKIE_SECURE: "1"
+
+    volumes:
+      - ./app/instance:/workspace/app/instance
+
+    restart: unless-stopped
+
   nginx:
     image: nginx:stable-alpine
     container_name: portal-clinica-aurora
+
+    depends_on:
+      - flask-app
 
     ports:
       - "80:80"
@@ -14,12 +35,14 @@ services:
       # Certificados TLS
       - ./servidor/certificados/fullchain.crt:/etc/nginx/certs/fullchain.crt:ro
       - ./servidor/certificados/private/server.key:/etc/nginx/certs/server.key:ro
-            # Autoridades certificadoras confiáveis para mTLS
+
+      # Autoridades confiáveis para mTLS
       - ./ca/cliente/ca-bundle.crt:/etc/nginx/certs/ca-bundle.crt:ro
 
-      # Página inicial
-      - ./servidor/site:/usr/share/nginx/html:ro
+      # CRL das autoridades certificadoras
       - ./ca/crl/ca-chain.crl:/etc/nginx/certs/ca-chain.crl:ro
 
+      # Páginas estáticas administrativas
+      - ./servidor/site:/usr/share/nginx/html:ro
 
     restart: unless-stopped

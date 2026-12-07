@@ -1,0 +1,8 @@
+.git
+.vscode
+**/.venv
+**/__pycache__
+*.pyc
+app/.env
+app/instance/*.db
+app/instance/*.sqlite3
