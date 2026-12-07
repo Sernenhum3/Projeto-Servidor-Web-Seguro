@@ -4,15 +4,14 @@
 
 - Projeto: Servidor Web Seguro — Clínica Aurora
 - Equipe: Grupo 1
-- Data: 03/12/2026
-- Horário: [Preencher]
-- Autor: [Nome dos integrantes]
+- Data: 07/12/2026
+- Autor: Krystyan Douglas e Gabriel Siqueira.
 
 ## 2. Objetivo
 
-Configurar o servidor web Nginx em um contêiner Docker, utilizando o certificado digital emitido pela CA intermediária.
+Configurar o servidor web Nginx em um contêiner Docker, utilizando certificados emitidos pela hierarquia de CAs do projeto.
 
-O servidor deve aceitar conexões HTTPS utilizando TLS 1.3 e redirecionar automaticamente as conexões HTTP para HTTPS.
+O servidor deve aceitar conexões HTTPS exclusivamente com TLS 1.3, aplicar as cifras criptográficas definidas pelo grupo e proteger a área administrativa com autenticação mútua TLS (mTLS).
 
 ## 3. Configuração do Docker
 
@@ -23,68 +22,69 @@ O serviço disponibiliza as portas:
 - 80: HTTP.
 - 443: HTTPS.
 
-Os arquivos de configuração, certificados e página HTML são montados no contêiner como somente leitura.
+Os arquivos de configuração, certificados e conteúdos necessários são disponibilizados ao contêiner por meio de volumes.
 
 ## 4. Configuração do Nginx
 
 Foi criado o arquivo `servidor/nginx/nginx.conf`.
 
-As principais configurações utilizadas foram:
+Principais configurações:
 
 - Redirecionamento HTTP para HTTPS.
 - TLS 1.3 como única versão permitida.
+- Cifras permitidas: `TLS_AES_128_GCM_SHA256` e `TLS_CHACHA20_POLY1305_SHA256`.
 - Curvas criptográficas X25519 e secp256r1.
 - Certificado do servidor acompanhado do certificado intermediário.
-- Chave privada do servidor armazenada separadamente.
+- Chave privada armazenada separadamente.
 - Desativação da identificação detalhada da versão do Nginx.
 - Configuração de sessões TLS.
+- Cabeçalho HSTS com validade de 31.536.000 segundos.
+- Solicitação de certificado de cliente para autenticação mTLS.
+- Verificação da CRL para rejeitar certificados revogados.
 
 ## 5. Inicialização e validação
 
-O ambiente foi iniciado com:
+Inicialização do ambiente:
 
 ```bash
 docker compose up -d
 ```
 
-A situação do contêiner foi verificada com:
+Verificação dos contêineres:
 
 ```bash
 docker compose ps
 ```
 
-Também foi realizada a verificação da configuração:
+Verificação da configuração do Nginx:
 
 ```bash
 docker compose exec nginx nginx -t
 ```
 
-Resultado observado:
+**Resultados:**
 
+- Contêineres em execução.
 - Sintaxe da configuração correta.
 - Teste de configuração bem-sucedido.
-- Contêiner em execução.
 
 ## 6. Teste do redirecionamento HTTP
 
-Foi executado:
+Foi realizado o teste:
 
 ```bash
-curl -I http://127.0.0.1
+curl -I http://portal.clinica-aurora.lab
 ```
 
-Resultado observado:
-
-- Código HTTP 301 Moved Permanently.
-- Redirecionamento para HTTPS.
+**Resultado:** HTTP 301 Moved Permanently, redirecionando para HTTPS.
 
 ## 7. Teste do certificado e TLS 1.3
 
-Foi utilizada a ferramenta OpenSSL para verificar a conexão:
+Foi utilizada a ferramenta OpenSSL:
 
 ```bash
 openssl s_client \
--connect 127.0.0.1:443 \
+-connect portal.clinica-aurora.lab:443 \
 -servername portal.clinica-aurora.lab \
 -tls1_3 \
 -CAfile ca/raiz/root-ca.crt \
@@ -93,9 +93,9 @@ openssl s_client \
 < /dev/null
 ```
 
-Resultado observado:
+**Resultados:**
 
-- Protocolo TLSv1.3.
+- Conexão TLS 1.3 estabelecida.
 - Certificado do servidor validado.
 - Cadeia de confiança aprovada.
 - Nome do servidor verificado.
@@ -103,141 +103,157 @@ Resultado observado:
 
 ## 8. Testes das cifras criptográficas
 
-Na primeira conexão TLS realizada antes da restrição das cifras,
-foi negociada TLS_AES_256_GCM_SHA384.
+Após a configuração das cifras permitidas, foram realizados testes individuais com OpenSSL.
 
-Essa cifra não pertence à Ficha 01 do Grupo 1.
+Cifras autorizadas:
 
-Após a alteração da configuração do Nginx, foram permitidas
-somente as seguintes cifras:
+1. `TLS_AES_128_GCM_SHA256`
+2. `TLS_CHACHA20_POLY1305_SHA256`
 
-1. TLS_AES_128_GCM_SHA256
-2. TLS_CHACHA20_POLY1305_SHA256
-
-As duas cifras permitidas foram testadas individualmente
-com OpenSSL.
-
-Resultados:
+**Resultados:**
 
 - TLS_AES_128_GCM_SHA256: conexão estabelecida.
 - TLS_CHACHA20_POLY1305_SHA256: conexão estabelecida.
 
-Em ambos os testes, a verificação do certificado retornou
-Verify return code: 0 (ok).
+O teste `testssl.sh` também confirmou que somente essas duas cifras TLS 1.3 são oferecidas pelo servidor.
 
-Ainda será realizado um teste negativo para comprovar
-a recusa de cifras não permitidas.
+## 9. Teste de rejeição do TLS 1.2
 
-## 9. Teste da página HTTPS
+Foi realizada uma tentativa de conexão utilizando TLS 1.2:
 
-A página inicial foi acessada utilizando o certificado raiz como autoridade confiável.
+```bash
+openssl s_client \
+-connect portal.clinica-aurora.lab:443 \
+-servername portal.clinica-aurora.lab \
+-tls1_2 \
+-brief \
+< /dev/null
+```
 
-Também foi necessário utilizar `--ssl-no-revoke` no curl do Windows para evitar que a verificação de revogação do Schannel impedisse o teste local.
+**Resultado:** conexão recusada, com alerta `protocol version` (alerta TLS 70).
 
-A página HTML da Clínica Aurora foi recebida corretamente.
+Conclusão: o servidor aceita TLS 1.3 e rejeita versões anteriores.
 
-## 10. HSTS
+## 10. Teste de acesso HTTPS e HSTS
 
-Foi verificada a presença do cabeçalho HTTP Strict Transport Security (HSTS).
+A página inicial foi acessada utilizando a CA raiz como autoridade confiável.
 
-O cabeçalho orienta os navegadores a utilizar HTTPS durante o período configurado.
+O teste com `testssl.sh` identificou que a rota inicial responde com HTTP 302, redirecionando para `/login`.
 
-## 11. Evidências
+Também foi confirmada a presença do cabeçalho:
 
-Adicionar capturas de tela dos seguintes resultados:
+```text
+Strict-Transport-Security: max-age=31536000
+```
 
-1. Contêiner Nginx em execução.
-2. Teste `nginx -t`.
-3. Redirecionamento HTTP para HTTPS.
-4. Negociação TLS 1.3.
-5. Teste das três cifras.
-6. Página HTTPS da Clínica Aurora.
-7. Cabeçalho HSTS.
+O cabeçalho determina que o navegador utilize HTTPS durante o período configurado.
 
-## 12. Conclusão
-
-Os testes demonstraram que o servidor Nginx está funcionando em ambiente Docker, utilizando HTTPS com TLS 1.3.
-
-A cadeia de certificados foi validada e as três cifras previstas nos testes foram negociadas corretamente.
-
-O redirecionamento HTTP para HTTPS e o cabeçalho HSTS também foram verificados.
-
-A autenticação mútua TLS (mTLS) ainda deverá ser configurada e testada em uma etapa posterior.
-
-## Testes de autenticação mútua (mTLS)
+## 11. Autenticação mútua TLS (mTLS)
 
 ### Objetivo
 
-Verificar se o servidor permite acesso às páginas públicas
-sem certificado de cliente e exige um certificado válido
-para acessar a área administrativa.
+Permitir o acesso público sem certificado de cliente e exigir um certificado válido para acessar a área administrativa.
+
+A configuração utiliza a CA confiável, a cadeia de CRLs e a validação do certificado de cliente nas rotas administrativas.
 
 ### Teste 1 — Página pública sem certificado
 
-Foi realizado um acesso HTTPS à página inicial sem
-apresentar certificado de cliente.
+A página inicial foi acessada sem apresentar certificado de cliente.
 
-Resultado: HTTP 200 OK.
-
-Conclusão: a página pública permanece acessível.
+**Resultado:** acesso sem exigência de certificado de cliente, com redirecionamento HTTP 302 para `/login`.
 
 ### Teste 2 — Área administrativa sem certificado
 
-Foi realizada uma requisição para /admin/ sem apresentar
-um certificado de cliente.
+Foi realizada uma requisição para `/admin/` sem apresentar certificado de cliente.
 
-Resultado: HTTP 403 Forbidden.
+**Resultado:** HTTP 403 Forbidden.
 
-Conclusão: o servidor bloqueou corretamente o acesso
-administrativo sem autenticação por certificado.
+Conclusão: o acesso administrativo foi bloqueado.
 
 ### Teste 3 — Área administrativa com certificado válido
 
-Foi utilizada a ferramenta OpenSSL para estabelecer
-uma conexão TLS 1.3 apresentando:
+Foi utilizada a ferramenta OpenSSL para apresentar o certificado de cliente e sua chave privada.
 
-- Certificado do cliente: client.crt
-- Chave privada: client.key
-- Certificado da CA intermediária.
+A requisição para `/admin` retornou:
 
-A cadeia do certificado do servidor foi validada pela
-CA raiz.
+```text
+HTTP/1.1 301 Moved Permanently
+Location: https://portal.clinica-aurora.lab/admin/
+```
 
-A requisição GET /admin/ foi enviada pela conexão TLS.
+Conclusão: o certificado de cliente foi aceito, e o Nginx realizou o redirecionamento para a rota administrativa com barra final.
 
-Resultado: HTTP 200 OK.
+### Teste 4 — Certificado revogado
 
-Conclusão: o acesso administrativo foi autorizado
-quando apresentado um certificado válido.
+Foi utilizado um certificado de cliente revogado para verificar a aplicação da CRL.
 
-### Resultado geral
+**Resultado:** certificado revogado recusado durante a validação TLS.
 
-Os três testes demonstraram o funcionamento da política
-de acesso baseada em certificados digitais.
+Conclusão: a verificação de revogação está funcionando.
 
-A página pública aceita clientes sem certificado,
-enquanto a área administrativa exige autenticação
-mútua TLS.
+## 12. Análise com testssl.sh
 
-### Evidências
+Foi utilizada a ferramenta `testssl.sh` versão 3.2.5, executada por meio do Docker.
 
-Adicionar capturas de tela dos três resultados:
+Para reconhecer a autoridade certificadora privada do projeto, a CA raiz pública foi disponibilizada ao contêiner.
 
-1. Acesso público sem certificado.
-2. Acesso administrativo bloqueado (403).
-3. Acesso administrativo autorizado (200).
-
-Observação: a verificação de CRL ainda será implementada
-e testada em uma etapa posterior.
-
-
-## 4. O que falta?
-
-O mTLS já passou nos três testes de acesso. Entretanto, ainda precisamos implementar a CRL, que é exigida pelo professor junto à proteção administrativa. <FileCite ref="turn0file0" line_range_start={53} line_range_end={57} /> <FileCite ref="turn0file0" line_range_start={68} line_range_end={73} />
-
-Nossa próxima etapa será justamente a **CRL — Certificate Revocation List**.
-
-Depois de salvar os dois documentos, execute:
+Comando executado no Git Bash:
 
 ```bash
-git status --short
+MSYS_NO_PATHCONV=1 docker run --rm \
+  --add-host=portal.clinica-aurora.lab:host-gateway \
+  -v "C:/Projeto-Servidor-Web-Seguro/ca/raiz/root-ca.crt:/tmp/root-ca.crt:ro" \
+  ghcr.io/testssl/testssl.sh \
+  --add-ca /tmp/root-ca.crt \
+  portal.clinica-aurora.lab:443
+```
+
+**Resultados da análise:**
+
+| Verificação | Resultado |
+|---|---|
+| TLS 1.3 | Aprovado |
+| TLS 1.2 e versões anteriores | Não oferecidos |
+| Cifras permitidas | Duas identificadas |
+| Curvas criptográficas | X25519 e prime256v1 |
+| Cadeia de confiança | OK |
+| HSTS | Presente |
+| Vulnerabilidades verificadas | Não detectadas |
+
+**Resultado geral:**
+
+- Pontuação: 96.
+- Classificação: A+.
+- Cadeia de confiança: OK.
+
+A primeira análise apresentou uma cadeia incompleta porque a CA raiz privada não estava disponível para o scanner. Após fornecer o certificado raiz com `--add-ca`, a cadeia foi validada e a classificação passou para A+.
+
+Observação: o teste foi realizado na página pública `/`. A autenticação mTLS foi verificada separadamente na rota administrativa.
+
+## 13. Evidências
+
+Adicionar capturas de tela dos seguintes resultados:
+
+1. Contêineres em execução.
+2. Teste `nginx -t`.
+3. Redirecionamento HTTP para HTTPS.
+4. Negociação TLS 1.3.
+5. Rejeição do TLS 1.2.
+6. Testes das duas cifras permitidas.
+7. Acesso HTTPS e cabeçalho HSTS.
+8. Acesso administrativo sem certificado (403).
+9. Acesso administrativo com certificado válido.
+10. Rejeição de certificado revogado.
+11. Análise do `testssl.sh`, com classificação A+.
+
+## 14. Conclusão
+
+A configuração do servidor HTTPS foi concluída utilizando Nginx em Docker, TLS 1.3, cifras criptográficas restritas e certificados emitidos pela hierarquia de CAs do projeto.
+
+Os testes confirmaram a validação da cadeia de certificados, o redirecionamento HTTP para HTTPS, a presença de HSTS e a rejeição de versões antigas do TLS.
+
+A autenticação mútua TLS e a verificação de certificados revogados também foram testadas.
+
+A análise realizada com `testssl.sh` apresentou pontuação 96 e classificação A+, após o fornecimento da CA raiz privada ao scanner.
+
+**Conclusão geral:** os testes realizados demonstraram o funcionamento das proteções previstas para o servidor HTTPS da Clínica Aurora.
