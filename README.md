@@ -249,6 +249,7 @@ A emissão, revogação, geração e validação das CRLs estão registradas em 
 - [Geração, revogação e integração da CRL](caderno/etapa06-crl.md)
 - [Login com Argon2id](caderno/etapa06-login.md)
 - [Proteção de sessão com HMAC-SHA-256](caderno/etapa07-sessao.md)
+- [Proteção de dados em repouso com AES-256-GCM](caderno/etapa08-dados-repouso.md)
 - `caderno/falhas/` — registros das falhas controladas da Parte 2.
 
 O caderno deve registrar hipóteses antes dos testes, comandos executados, evidências, conclusões e, nas falhas, correções e retestes. Nunca inclua chaves privadas ou senhas.
@@ -266,7 +267,7 @@ O caderno deve registrar hipóteses antes dos testes, comandos executados, evid�
 | 5. Servidor web | Em andamento | HTTPS TLS 1.3, HSTS, mTLS e confiança da CA raiz no Chrome funcionando; faltam o teste formal de recusa de TLS 1.2 e a verificação com testssl.sh. |
 | 6. Login | Concluída | Cadastro e autenticação Flask com Argon2id, medições de parâmetros e hashes com salts aleatórios. |
 | 7. Sessão | Concluída | Cookies protegidos, validade de 30 minutos, token HMAC-SHA-256 e testes de adulteração e logout. |
-| 8. Dados em repouso | Pendente | Criptografia AEAD, DEK por arquivo e proteção da chave mestra. |
+| 8. Dados em repouso | Concluída | AES-256-GCM, DEK individual por arquivo e chave mestra externa; upload, download, isolamento entre usuários e rejeição de adulteração testados. |
 
 ### Parte 2 — Sete falhas controladas
 

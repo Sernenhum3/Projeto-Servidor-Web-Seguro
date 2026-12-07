@@ -6,3 +6,5 @@
 app/.env
 app/instance/*.db
 app/instance/*.sqlite3
+# Arquivos criptografados armazenados localmente
+app/instance/arquivos/

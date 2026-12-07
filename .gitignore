@@ -33,3 +33,6 @@ app/instance/*.sqlite3
 
 # Solicitacoes temporarias de certificados
 *.csr
+
+# Arquivos criptografados armazenados localmente
+app/instance/arquivos/

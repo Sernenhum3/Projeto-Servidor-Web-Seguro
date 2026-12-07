@@ -22,6 +22,7 @@
         <nav>
             {% if session.get("usuario_id") %}
                 <a href="{{ url_for('autenticacao.painel') }}">Painel</a>
+                <a href="{{ url_for('arquivos.meus_arquivos') }}">Meus arquivos</a>
 
                 <form action="{{ url_for('autenticacao.logout') }}" method="POST" class="form-sair">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

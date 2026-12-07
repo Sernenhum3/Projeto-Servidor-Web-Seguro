@@ -11,9 +11,14 @@ services:
 
     environment:
       COOKIE_SECURE: "1"
+      FILE_MASTER_ENV_FILE: /run/secrets/file-master.env
 
     volumes:
       - ./app/instance:/workspace/app/instance
+
+    secrets:
+      - source: file_master_key
+        target: file-master.env
 
     restart: unless-stopped
 
@@ -46,3 +51,8 @@ services:
       - ./servidor/site:/usr/share/nginx/html:ro
 
     restart: unless-stopped
+
+# Chave mestra armazenada fora do repositório.
+secrets:
+  file_master_key:
+    file: "C:/CA-Offline-Grupo1/private/file-master.env"

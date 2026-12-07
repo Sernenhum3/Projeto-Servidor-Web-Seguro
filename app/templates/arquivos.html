@@ -1,0 +1,106 @@
+
+{% extends "base.html" %}
+
+{% block titulo %}Meus arquivos — Clínica Aurora{% endblock %}
+
+{% block conteudo %}
+
+<section class="painel">
+
+    <div class="painel-cabecalho">
+        <span class="etiqueta">DOCUMENTOS PROTEGIDOS</span>
+        <h1>Meus arquivos</h1>
+        <p>
+            Armazene seus documentos com proteção
+            por criptografia AES-256-GCM.
+        </p>
+    </div>
+
+    <div class="cartao-informacao">
+        <h2>Enviar novo arquivo</h2>
+
+        <form
+            action="{{ url_for('arquivos.meus_arquivos') }}"
+            method="POST"
+            enctype="multipart/form-data"
+        >
+            <input
+                type="hidden"
+                name="csrf_token"
+                value="{{ csrf_token() }}"
+            >
+
+            <div class="campo">
+                <label for="arquivo">Selecione o documento</label>
+
+                <input
+                    type="file"
+                    id="arquivo"
+                    name="arquivo"
+                    required
+                >
+
+                <small>
+                    Tamanho máximo: 16 MiB.
+                    O conteúdo será criptografado antes do armazenamento.
+                </small>
+            </div>
+
+            <button type="submit" class="botao-principal">
+                Enviar e criptografar
+            </button>
+        </form>
+    </div>
+
+    <div class="cartao-informacao">
+        <h2>Documentos armazenados</h2>
+
+        {% if arquivos %}
+
+            <div class="lista-arquivos">
+
+                {% for arquivo in arquivos %}
+
+                    <div class="item-arquivo">
+
+                        <div class="informacao-arquivo">
+                            <strong>{{ arquivo["nome_original"] }}</strong>
+
+                            <small>
+                                Enviado em: {{ arquivo["criado_em"] }}
+                            </small>
+                        </div>
+
+                        <a
+                            class="botao-download"
+                            href="{{ url_for(
+                                'arquivos.baixar_arquivo',
+                                identificador=arquivo['id']
+                            ) }}"
+                        >
+                            Baixar
+                        </a>
+
+                    </div>
+
+                {% endfor %}
+
+            </div>
+
+        {% else %}
+
+            <p class="texto-vazio">
+                Nenhum documento foi enviado ainda.
+            </p>
+
+        {% endif %}
+    </div>
+
+    <div class="aviso-seguranca">
+        <span>●</span>
+        Arquivos protegidos com AES-256-GCM.
+    </div>
+
+</section>
+
+{% endblock %}

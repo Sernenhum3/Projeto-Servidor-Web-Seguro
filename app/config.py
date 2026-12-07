@@ -1,4 +1,3 @@
-
 import os
 from pathlib import Path
 from datetime import timedelta
@@ -7,13 +6,26 @@ from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent
 
-# Carrega as variáveis locais do arquivo .env.
+# Carrega as variaveis locais.
 load_dotenv(BASE_DIR / ".env")
 
+# Carrega a chave mestra armazenada fora do repositorio.
+arquivo_chave_externa = os.getenv("FILE_MASTER_ENV_FILE")
+
+if arquivo_chave_externa:
+    load_dotenv(Path(arquivo_chave_externa), override=False)
 
 class Config:
     SECRET_KEY = os.getenv("FLASK_SECRET_KEY")
     AUTH_TOKEN_SECRET = os.getenv("AUTH_TOKEN_SECRET")
+
+
+    # Criptografia de arquivos com AES-256-GCM.
+    FILE_MASTER_KEY = os.getenv("FILE_MASTER_KEY")
+    FILE_STORAGE_PATH = BASE_DIR / "instance" / "arquivos"
+
+    # Limite de upload: 16 MiB.
+    MAX_CONTENT_LENGTH = 16 * 1024 * 1024
 
     # Token próprio de autenticação HMAC.
     AUTH_TOKEN_COOKIE_NAME = "aurora_auth"
