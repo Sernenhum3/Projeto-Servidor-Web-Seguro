@@ -131,7 +131,7 @@ python caderno/falhas/07-cookie-token-inseguro/demonstrar_hmac.py
 python caderno/falhas/07-cookie-token-inseguro/servidor_cookie.py
 ```
 
-Acesse `http://127.0.0.1:8080`. Encerre com `Ctrl+C` no terminal do servidor. A captura de referência está em `caderno/falhas/07-cookie-token-inseguro/evidencia-cookie-http.png`.
+Acesse `http://127.0.0.1:8080`. Encerre com `Ctrl+C` no terminal do servidor. A captura original do Wireshark ainda precisa ser adicionada à pasta do experimento; não há imagem válida anexada nesta versão.
 
 **Falha 7 — cookie protegido:**
 
@@ -222,7 +222,7 @@ Para capturar o tráfego HTTP:
 tcp.port == 8080
 ```
 
-A captura de referência está em `caderno/falhas/07-cookie-token-inseguro/evidencia-cookie-http.png`.
+A captura original do Wireshark ainda precisa ser adicionada à pasta do experimento; não há imagem válida anexada nesta versão.
 
 ## 8. Arquivos locais e segurança
 

@@ -34,7 +34,7 @@ Cookie: lab_session=usuario-ficticio
 
 O cookie foi transmitido em texto legível durante a comunicação HTTP.
 
-Resultado: a captura confirmou a exposição do cookie na comunicação sem criptografia.
+Resultado: o cabeçalho observado confirmou a transmissão do cookie em texto legível na comunicação HTTP. A captura original do Wireshark ainda não foi anexada ao repositório.
 
 ### Tokens
 
@@ -119,4 +119,4 @@ O experimento demonstrou a exposição de cookies em uma comunicação HTTP e a 
 
 Foram identificadas medidas de correção para os dois problemas.
 
-O teste de integridade dos tokens foi concluído com sucesso. A validação da configuração corrigida dos cookies permanece pendente.
+O reteste confirmou que o cookie protegido não foi enviado por HTTP e foi recebido por HTTPS. Os atributos Secure, HttpOnly e SameSite=Lax foram identificados no cabeçalho Set-Cookie. O teste de integridade dos tokens também confirmou a rejeição de conteúdo alterado quando protegido por HMAC.
