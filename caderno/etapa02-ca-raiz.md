@@ -3,13 +3,11 @@
 ## 1. Identificação
 
 - Projeto: Servidor Web Seguro — Clínica Aurora
-- Grupo: 1
+- Nome: Krystyan Douglas e Gabriel Siqueira, Grupo 1.
 - Data registrada no certificado: 01/12/2026
 - Autoridade certificadora: CA Raiz Clínica Aurora Lab
 - Arquivo do certificado público: `ca/raiz/root-ca.crt`
 - Arquivo da chave privada: `C:/CA-Offline-Grupo1/private/root-ca.key` (armazenado fora do repositório)
-
-A data acima foi obtida do campo de início de validade do certificado. Ela não representa necessariamente o horário exato em que os comandos foram executados.
 
 ## 2. Objetivo
 
