@@ -1,294 +1,231 @@
-# Servidor Web Seguro e Laboratório de Falhas Controladas
+# Laboratório de Falhas Controladas — Clínica Aurora
 
-Projeto acadêmico de Engenharia da Computação — **Grupo 1**  
-Ambiente de laboratório isolado, com dados 100% sintéticos.
+Parte 2 do projeto acadêmico de Engenharia da Computação — Grupo 1. Esta branch contém os sete experimentos, seus relatórios, scripts e evidências.
 
-## 1. Objetivo
+**Branch:** `lab/falhas-controladas`
+**Repositório:** https://github.com/Sernenhum3/Projeto-Servidor-Web-Seguro
 
-Construir um servidor web com HTTPS (somente TLS 1.3), uma infraestrutura própria de certificados digitais, autenticação mTLS e uma aplicação Flask com login protegido por Argon2id e sessões assinadas com HMAC-SHA-256. Também serão implementadas a criptografia de arquivos e sete falhas controladas em um ambiente isolado.
+## 1. Acessar a Parte 2 neste computador
 
-## 2. Ficha de configuração — Grupo 1
+Abra o Git Bash:
 
-| Parâmetro | Configuração |
-|---|---|
-| Domínio principal | `portal.clinica-aurora.lab` |
-| SANs | `portal.clinica-aurora.lab`, `www.clinica-aurora.lab`, IP `10.20.1.10` |
-| Validade | Raiz: 10 anos; intermediária: 5 anos; servidor: 90 dias; cliente: 30 dias |
-| Assinatura das CAs | ECDSA P-384 / SHA-384 |
-| Chaves do servidor e cliente | ECDSA P-256 |
-| TLS | Somente TLS 1.3 |
-| Curvas | X25519 e secp256r1 |
-| Cifras TLS 1.3 | TLS_AES_128_GCM_SHA256 e TLS_CHACHA20_POLY1305_SHA256 |
-| Meta Argon2id | Aproximadamente 150 ms; memória máxima de 64 MiB; 2 threads |
+```bash
+cd /c/Projeto-Servidor-Web-Seguro-falhas
+git branch --show-current
+git status --short
+code .
+```
 
-## 3. Acesso ao repositório
+A branch esperada é `lab/falhas-controladas`.
 
-O repositório é privado. Para acessá-lo, sua conta GitHub precisa ter permissão de colaborador.
+A Parte 1 permanece na pasta `/c/Projeto-Servidor-Web-Seguro`, branch `main`. As duas pastas são worktrees separadas. Confira com:
 
-Clone o projeto:
+```bash
+git worktree list
+```
+
+Não faça merge da branch experimental na `main` sem revisão do grupo/professor.
+
+## 2. Acessar em outro computador
+
+O repositório é privado; a conta GitHub precisa ter permissão de acesso.
 
 ```bash
 git clone https://github.com/Sernenhum3/Projeto-Servidor-Web-Seguro.git
 cd Projeto-Servidor-Web-Seguro
-```
-
-Abra no VS Code:
-
-```bash
+git fetch origin
+git switch --track origin/lab/falhas-controladas
 code .
 ```
 
-Para atualizar uma cópia já existente:
+Para voltar à Parte 1 no mesmo clone:
 
 ```bash
-git pull origin main
+git switch main
 ```
 
-## 4. Requisitos para executar o laboratório
+Para manter as duas versões em pastas separadas, use `git worktree` em vez de alternar branches na mesma pasta.
 
-Na máquina local, instale e inicie:
+## 3. Atualizar e registrar alterações
 
-- Git for Windows, usando Git Bash;
-- Docker Desktop com o mecanismo Linux em execução;
-- Docker Compose v2;
-- OpenSSL disponível no Git Bash.
-
-Confira as ferramentas:
+Atualizar o laboratório:
 
 ```bash
-git --version
-docker --version
-docker compose version
-openssl version
+git pull --ff-only origin lab/falhas-controladas
 ```
 
-## 5. Arquivos locais necessários
-
-**O repositório não contém chaves privadas nem senhas.** Isso é intencional. Um clone do GitHub, sozinho, não é suficiente para iniciar o servidor: os arquivos privados devem ser gerados localmente ou provisionados pelo procedimento autorizado da equipe.
-
-O serviço Nginx precisa, no mínimo, dos seguintes arquivos:
-
-- `servidor/certificados/fullchain.crt` — certificado do servidor e cadeia intermediária;
-- `servidor/certificados/private/server.key` — chave privada do servidor;
-- `ca/cliente/ca-bundle.crt` — autoridades confiáveis para mTLS;
-- `ca/crl/ca-chain.crl` — CRLs usadas na verificação;
-- `servidor/site/` — páginas servidas pelo Nginx.
-
-Para testar o acesso administrativo com mTLS, também são necessários:
-
-- `cliente/certificados/client.crt`;
-- `cliente/certificados/private/client.key`;
-- `ca/intermediaria/intermediate-ca.crt`;
-- `ca/raiz/root-ca.crt`.
-
-A chave privada da CA raiz permanece fora do repositório, no armazenamento offline do responsável pela CA. A chave da CA intermediária também deve permanecer protegida. **Nunca envie chaves privadas, arquivos PKCS#12 com credenciais ou senhas para o GitHub, nem compartilhe a chave privada de um integrante com outro.** Cada usuário deve manter sua própria chave de cliente.
-
-Antes de iniciar, confira os arquivos locais:
+Conferir:
 
 ```bash
-test -f servidor/certificados/fullchain.crt && echo "fullchain: OK" || echo "fullchain: FALTA"
-test -f servidor/certificados/private/server.key && echo "server.key: OK" || echo "server.key: FALTA"
-test -f ca/cliente/ca-bundle.crt && echo "ca-bundle: OK" || echo "ca-bundle: FALTA"
-test -f ca/crl/ca-chain.crl && echo "CRL: OK" || echo "CRL: FALTA"
+git status --short
+git branch -vv
+git log --oneline --decorate -10
 ```
 
-Se algum arquivo necessário estiver faltando, não tente contornar a proteção nem procure uma chave privada no histórico do Git. Gere uma chave local e siga o procedimento de emissão de certificado da equipe.
-
-### Configuração local da aplicação Flask
-
-O Compose lê as chaves da aplicação a partir de `app/.env`. Crie esse arquivo uma única vez, na raiz do repositório, com o Git Bash:
+Antes de cada commit, adicione somente os arquivos necessários:
 
 ```bash
-if [ ! -f app/.env ]; then
-  printf "FLASK_SECRET_KEY=%s\nAUTH_TOKEN_SECRET=%s\n" \
-    "$(openssl rand -hex 32)" \
-    "$(openssl rand -hex 32)" > app/.env
-  echo "app/.env criado."
-else
-  echo "app/.env já existe; arquivo preservado."
-fi
+git add caminho/do/arquivo
+git diff --cached --check
+git diff --cached --stat
+git commit -m "tipo: descricao curta"
+git push
 ```
 
-As duas variáveis recebem chaves aleatórias distintas. `app/.env` é um arquivo local ignorado pelo Git; não o publique nem compartilhe. Não regenere essas chaves a cada inicialização: a troca invalida as sessões e os tokens emitidos anteriormente.
+## 4. Índice das sete falhas
 
-## 6. Iniciar e administrar o servidor
+| Nº | Relatório | Cenário |
+|---|---|---|
+| 01 | [Certificado inválido](caderno/falhas/01-certificado-invalido.md) | SAN incorreto e certificado expirado; OpenSSL e curl. |
+| 02 | [CA intermediária](caderno/falhas/02-ca-intermediaria/02-ca-intermediaria.md) | `pathLen` e `keyCertSign`; OpenSSL e Schannel. |
+| 03 | [Cliente revogado](caderno/falhas/03-cliente-revogado/03-cliente-revogado.md) | CRL, bloqueio do certificado antigo e acesso com certificado renovado. |
+| 04 | [TLS antigo e cifras fracas](caderno/falhas/04-tls-fraco/04-tls-fraco.md) | TLS 1.0/1.1/1.2 e CBC; comparação antes/depois com `testssl.sh`. |
+| 05 | [Hashes de senhas](caderno/falhas/05-hashes-fracos/05-hashes-fracos.md) | MD5, SHA-256 sem salt e Argon2id; comparação local. |
+| 06 | [Reutilização de nonce](caderno/falhas/06-nonce-reuso/06-nonce-reuso.md) | AES-GCM com nonce repetido e reteste com nonces distintos. |
+| 07 | [Cookies e tokens](caderno/falhas/07-cookie-token-inseguro/07-cookie-token-inseguro.md) | Cookie por HTTP, atributos de proteção e tokens com/sem HMAC. |
 
-Com o Docker Desktop em execução, os arquivos locais necessários presentes e `app/.env` configurado, execute os comandos na raiz do repositório.
+## 5. Preparar o ambiente Python
 
-Validar o Compose sem imprimir valores das variáveis de ambiente:
+Requisitos: Git for Windows/Git Bash, Python, Docker Desktop para o teste `testssl.sh` e Wireshark com Npcap para a captura local.
+
+Na raiz desta branch:
 
 ```bash
-docker compose config --quiet
+python -m venv .venv
+source .venv/Scripts/activate
+python -m pip install -r app/requirements.txt
 ```
 
-Construir e iniciar a aplicação Flask/Gunicorn e o Nginx:
+Em terminais novos, ative o ambiente com:
 
 ```bash
-docker compose up -d --build
+source .venv/Scripts/activate
 ```
 
-Conferir os serviços:
+A `.venv` é local e ignorada pelo Git.
+
+## 6. Comandos dos scripts
+
+**Falha 5 — hashes:**
 
 ```bash
-docker compose ps
+python caderno/falhas/05-hashes-fracos/gerar_base.py
+python caderno/falhas/05-hashes-fracos/comparar_hashes.py
 ```
 
-Validar a configuração do Nginx:
+**Falha 6 — AES-GCM:**
 
 ```bash
-docker compose exec nginx nginx -t
+python caderno/falhas/06-nonce-reuso/demonstrar_nonce.py
 ```
 
-Consultar os logs dos dois serviços:
+**Falha 7 — tokens/HMAC:**
 
 ```bash
-docker compose logs --since=10m flask-app nginx
+python caderno/falhas/07-cookie-token-inseguro/demonstrar_hmac.py
 ```
 
-Parar o ambiente sem apagar o banco local:
+**Falha 7 — cookie sem proteção:**
 
 ```bash
-docker compose down
+python caderno/falhas/07-cookie-token-inseguro/servidor_cookie.py
 ```
 
-## 7. Acessar e testar o portal local
+Acesse `http://127.0.0.1:8080`. Encerre com `Ctrl+C` no terminal do servidor. A captura de referência está em `caderno/falhas/07-cookie-token-inseguro/evidencia-cookie-http.png`.
 
-O serviço utiliza o domínio `portal.clinica-aurora.lab`.
+**Falha 7 — cookie protegido:**
 
-Para abrir no navegador do Windows, adicione ao arquivo `C:\Windows\System32\drivers\etc\hosts` (editado como administrador):
+```bash
+python caderno/falhas/07-cookie-token-inseguro/servidor_cookie_seguro.py
+```
+
+Esse servidor usa os arquivos locais da Parte 1: `servidor/certificados/fullchain.crt` e `servidor/certificados/private/server.key`. Inicia HTTP em `127.0.0.1:8081` e HTTPS em `127.0.0.1:8443`. A chave privada não está no Git.
+
+Exemplo de teste do cookie HTTPS (com o servidor seguro em execução):
+
+```bash
+curl --cacert ca/raiz/root-ca.crt --ssl-no-revoke --resolve portal.clinica-aurora.lab:8443:127.0.0.1 -c caderno/falhas/07-cookie-token-inseguro/cookies-teste.txt -i https://portal.clinica-aurora.lab:8443/
+```
+
+O arquivo `cookies-teste.txt` é temporário e ignorado pelo Git. O aviso Schannel `missing close_notify` pode aparecer após a resposta; registre-o como observação de encerramento TLS, não como resultado do atributo Secure.
+
+## 7. Ferramentas auxiliares
+
+### Falha 4 — Teste TLS com testssl.sh
+
+O experimento utiliza um Nginx isolado em Docker, sem modificar o servidor principal.
+
+Arquivos necessários:
+
+- `caderno/falhas/04-tls-fraco/nginx-fraco.conf`
+- `caderno/falhas/04-tls-fraco/nginx-seguro.conf`
+- `caderno/falhas/04-tls-fraco/fullchain.crt`
+- `caderno/falhas/04-tls-fraco/server.key` (arquivo local, não versionado).
+
+O certificado e a chave privada precisam pertencer ao mesmo par criptográfico. Em outro computador, será necessário preparar um certificado e uma chave correspondentes seguindo os procedimentos da PKI.
+
+**Reprodução do experimento:**
+
+```bash
+# Criar a rede experimental, caso ainda não exista
+docker network inspect tls-falha04 >/dev/null 2>&1 || docker network create tls-falha04
+
+# Remover eventual execução anterior
+docker rm -f nginx-falha04 >/dev/null 2>&1 || true
+
+# Iniciar a configuração vulnerável
+MSYS_NO_PATHCONV=1 docker run -d \
+  --name nginx-falha04 \
+  --network tls-falha04 \
+  -p 127.0.0.1:9446:443 \
+  --mount "type=bind,source=$(pwd -W)/caderno/falhas/04-tls-fraco,target=/etc/nginx/certs,readonly" \
+  --mount "type=bind,source=$(pwd -W)/caderno/falhas/04-tls-fraco/nginx-fraco.conf,target=/etc/nginx/conf.d/default.conf,readonly" \
+  nginx:stable-alpine
+
+# Testar protocolos e cifras
+docker run --rm \
+  --network tls-falha04 \
+  ghcr.io/testssl/testssl.sh:3.2 \
+  --protocols --cipher-per-proto nginx-falha04:443
+
+# Substituir pela configuração corrigida
+docker rm -f nginx-falha04
+
+MSYS_NO_PATHCONV=1 docker run -d \
+  --name nginx-falha04 \
+  --network tls-falha04 \
+  -p 127.0.0.1:9446:443 \
+  --mount "type=bind,source=$(pwd -W)/caderno/falhas/04-tls-fraco,target=/etc/nginx/certs,readonly" \
+  --mount "type=bind,source=$(pwd -W)/caderno/falhas/04-tls-fraco/nginx-seguro.conf,target=/etc/nginx/conf.d/default.conf,readonly" \
+  nginx:stable-alpine
+
+# Executar novamente a análise
+docker run --rm \
+  --network tls-falha04 \
+  ghcr.io/testssl/testssl.sh:3.2 \
+  --protocols --cipher-per-proto nginx-falha04:443
+
+# Encerrar o ambiente experimental
+docker rm -f nginx-falha04
+docker network rm tls-falha04
+```
+
+### Falha 7 — Wireshark
+
+Para capturar o tráfego HTTP:
+
+1. Inicie `servidor_cookie.py`.
+2. No Wireshark, selecione `Adapter for loopback traffic capture`.
+3. Utilize o filtro:
 
 ```text
-127.0.0.1 portal.clinica-aurora.lab
-127.0.0.1 www.clinica-aurora.lab
+tcp.port == 8080
 ```
 
-Depois, limpe o cache DNS em um PowerShell como administrador:
+A captura de referência está em `caderno/falhas/07-cookie-token-inseguro/evidencia-cookie-http.png`.
 
-```powershell
-ipconfig /flushdns
-```
+## 8. Arquivos locais e segurança
 
-Para que o Chrome confie no certificado do laboratório, importe `ca/raiz/root-ca.crt` no repositório **Autoridades de Certificação Raiz Confiáveis** do Windows. Importe somente o certificado público da raiz; nunca importe nem compartilhe a chave privada `root-ca.key`.
+Os relatórios e evidências não incluem as chaves privadas usadas nos experimentos. Alguns cenários de certificados/CA dependem de material local ignorado pelo Git; para reproduzi-los em outra máquina, gere novas chaves e certificados seguindo os procedimentos documentados. Não recupere chaves privadas do histórico e não publique `.key`, `.pem` privado, `.p12`, `.pfx`, `.env`, `.csr` ou `.srl`.
 
-Para os testes pelo terminal, use `--resolve` para direcionar o domínio ao servidor local sem depender do arquivo `hosts`:
-
-**Página de login — HTTPS:**
-
-```bash
-curl --cacert ca/raiz/root-ca.crt \
-  --resolve portal.clinica-aurora.lab:443:127.0.0.1 \
-  https://portal.clinica-aurora.lab/login
-```
-
-Em algumas instalações do curl para Windows (Schannel), a verificação de revogação do certificado do servidor pode exigir uma adaptação para o teste local. Se isso ocorrer, use `--ssl-no-revoke` apenas nesse teste de laboratório e registre a condição; não desative a validação do certificado ou do hostname.
-
-As rotas públicas da aplicação são:
-
-- `/cadastro` — criação de conta;
-- `/login` — autenticação;
-- `/painel` — área do usuário autenticado;
-- `/logout` — encerramento da sessão por POST.
-
-**Área administrativa sem certificado de cliente:**
-
-```bash
-curl -i --cacert ca/raiz/root-ca.crt \
-  --resolve portal.clinica-aurora.lab:443:127.0.0.1 \
-  https://portal.clinica-aurora.lab/admin/
-```
-
-Resultado esperado: `HTTP 403 Forbidden`.
-
-**Área administrativa com certificado de cliente válido (mTLS):**
-
-```bash
-openssl s_client \
-  -connect 127.0.0.1:443 \
-  -servername portal.clinica-aurora.lab \
-  -tls1_3 \
-  -cert cliente/certificados/client.crt \
-  -cert_chain ca/intermediaria/intermediate-ca.crt \
-  -key cliente/certificados/private/client.key \
-  -CAfile ca/raiz/root-ca.crt \
-  -verify 2 \
-  -verify_hostname portal.clinica-aurora.lab \
-  -verify_return_error \
-  -quiet
-```
-
-Digite a senha da chave do cliente diretamente no terminal, se for solicitada. Quando a sessão OpenSSL estiver conectada, digite **dentro da sessão OpenSSL** (não no prompt do Git Bash):
-
-```http
-GET /admin/ HTTP/1.1
-Host: portal.clinica-aurora.lab
-Connection: close
-```
-
-Pressione Enter duas vezes depois da última linha. Resultado esperado: `HTTP 200 OK`.
-
-Atualmente, `/admin/` apresenta uma página HTML estática protegida por mTLS. As rotas públicas `/cadastro`, `/login` e `/painel` são servidas pela aplicação Flask atrás do Nginx, com senhas protegidas por Argon2id e token de autenticação assinado com HMAC-SHA-256.
-
-## 8. CRL — revogação de certificados
-
-As CRLs da CA intermediária e da CA raiz são reunidas em `ca/crl/ca-chain.crl` e configuradas no Nginx por meio de `ssl_crl`.
-
-Os testes já realizados demonstraram:
-
-- certificado de cliente válido: aceito pelo Nginx (`HTTP 200 OK`);
-- certificado de teste revogado: rejeitado pelo Nginx (`HTTP 400 — SSL certificate error`).
-
-A emissão, revogação, geração e validação das CRLs estão registradas em [caderno/etapa06-crl.md](caderno/etapa06-crl.md).
-
-**Pendência do enunciado:** ainda é necessário publicar a CRL por HTTP, incluir a URL na extensão CRL Distribution Points dos certificados aplicáveis e justificar no relatório o intervalo de atualização. Os certificados atualmente emitidos não possuem essa extensão.
-
-## 9. Documentação do laboratório
-
-- [Criação da CA raiz](caderno/etapa02-ca-raiz.md)
-- [Emissão dos certificados](caderno/etapa03-certificados.md)
-- [Configuração do servidor HTTPS e mTLS](caderno/etapa05-servidor.md)
-- [Geração, revogação e integração da CRL](caderno/etapa06-crl.md)
-- [Login com Argon2id](caderno/etapa06-login.md)
-- [Proteção de sessão com HMAC-SHA-256](caderno/etapa07-sessao.md)
-- [Proteção de dados em repouso com AES-256-GCM](caderno/etapa08-dados-repouso.md)
-- `caderno/falhas/` — registros das falhas controladas da Parte 2.
-
-O caderno deve registrar hipóteses antes dos testes, comandos executados, evidências, conclusões e, nas falhas, correções e retestes. Nunca inclua chaves privadas ou senhas.
-
-## 10. Andamento conforme o enunciado
-
-### Parte 1 — Construção
-
-| Etapa | Situação | Observação |
-|---|---|---|
-| 1. Ambiente e ficha | Concluída | Repositório, estrutura e ficha do Grupo 1 registrados. |
-| 2. CA | Concluída | CA raiz e intermediária criadas e validadas. |
-| 3. Certificados | Concluída | Certificados de servidor e cliente emitidos e cadeia verificada. |
-| 4. CRL | Em andamento | CRLs geradas, revogação testada e Nginx integrado; falta publicação HTTP, extensão CRL Distribution Points e justificativa do intervalo. |
-| 5. Servidor web | Em andamento | HTTPS TLS 1.3, HSTS, mTLS e confiança da CA raiz no Chrome funcionando; faltam o teste formal de recusa de TLS 1.2 e a verificação com testssl.sh. |
-| 6. Login | Concluída | Cadastro e autenticação Flask com Argon2id, medições de parâmetros e hashes com salts aleatórios. |
-| 7. Sessão | Concluída | Cookies protegidos, validade de 30 minutos, token HMAC-SHA-256 e testes de adulteração e logout. |
-| 8. Dados em repouso | Concluída | AES-256-GCM, DEK individual por arquivo e chave mestra externa; upload, download, isolamento entre usuários e rejeição de adulteração testados. |
-
-### Parte 2 — Sete falhas controladas
-
-**Ainda não iniciada como etapa formal.** O teste de revogação feito durante a construção da CRL foi uma validação funcional da Parte 1; não substitui o exercício controlado número 3.
-
-As sete falhas exigidas são:
-
-1. Certificado expirado ou SAN incorreto.
-2. CA intermediária sem pathLen e keyUsage adequados.
-3. Certificado de cliente revogado.
-4. Versões antigas de TLS ou cifras fracas.
-5. Hashes MD5 ou SHA-256 sem sal, em comparação com Argon2id.
-6. Reutilização de nonce em AEAD.
-7. Cookie ou token desprotegido.
-
-A Parte 2 será feita **uma falha por vez**, em branch, cópia ou contêiner separado da versão estável. Para cada falha, registrar: hipótese antes da execução, injeção da falha, evidência, correção e reteste. Usar somente dados sintéticos e o ambiente do laboratório.
-
-## 11. Regras de segurança
-
-- Não versionar chaves privadas, senhas, arquivos `.env` ou PKCS#12 com material secreto.
-- Manter a chave privada da CA raiz offline e fora do repositório.
-- Não utilizar dados reais.
-- Executar falhas somente no ambiente isolado do projeto.
-- Não desativar a validação de certificados para fazer os testes passarem.
+A `.gitignore` evita que esses arquivos sejam adicionados por engano, mas não remove arquivos já rastreados. Confira `git status --short` antes de cada commit.

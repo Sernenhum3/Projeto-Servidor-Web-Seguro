@@ -1,9 +1,9 @@
-
-# Segredos
+# Segredos e configuracoes locais
 .env
 .env.*
+**/.env
 
-# Chaves privadas e arquivos protegidos
+# Chaves privadas e material criptografico sensivel
 *.key
 *.pem
 *.p12
@@ -12,30 +12,28 @@
 *.keystore
 **/private/
 
+# Arquivos gerados/temporarios da PKI
+*.csr
+*.srl
+*.old
+
 # Python
 __pycache__/
 *.py[cod]
 venv/
 .venv/
-# Estado interno da CA raiz
-ca/raiz/*.srl
-# Arquivos de controle das CAs
-ca/intermediaria/*.srl
-# Backups temporarios gerados pelo OpenSSL
-*.old
-# Solicitacoes temporarias de certificados
-*.csr
-# Banco de dados local da aplicação
+.pytest_cache/
+.coverage
+
+# Dados locais da aplicacao
 app/instance/*.db
+app/instance/*.sqlite
 app/instance/*.sqlite3
-# Configuracoes locais do VS Code
-.vscode/
-
-# Solicitacoes temporarias de certificados
-*.csr
-
-# Arquivos criptografados armazenados localmente
 app/instance/arquivos/
 
-# Arquivos auxiliares de numeração do OpenSSL
-**/*.srl
+# Arquivos temporarios de teste
+caderno/falhas/07-cookie-token-inseguro/cookies-teste.txt
+
+# Editor e logs
+.vscode/
+*.log
