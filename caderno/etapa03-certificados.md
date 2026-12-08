@@ -5,8 +5,7 @@
 - Projeto: Servidor Web Seguro — Clínica Aurora
 - Equipe: Grupo 1
 - Data: 03/12/2026
-- Horário: [Preencher]
-- Autor: [Nome dos integrantes]
+
 
 ## 2. Objetivo
 
