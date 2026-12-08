@@ -4,7 +4,7 @@
 ## Identificacao
 - Grupo: 1
 - Data e hora: preencher no momento da execucao
-- Responsavel: preencher
+- Responsavel: Krystyan Douglas e Gabriel Siqueira
 
 ## Hipotese
 Acredito que sera possivel criar uma Autoridade Certificadora
