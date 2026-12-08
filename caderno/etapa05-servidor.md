@@ -5,7 +5,6 @@
 - Projeto: Servidor Web Seguro — Clínica Aurora
 - Equipe: Grupo 1
 - Data: 07/12/2026
-- Autor: Krystyan Douglas e Gabriel Siqueira.
 
 ## 2. Objetivo
 
