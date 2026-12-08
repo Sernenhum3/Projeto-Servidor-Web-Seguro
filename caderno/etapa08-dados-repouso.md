@@ -1,4 +1,3 @@
-cat > caderno/etapa08-dados-repouso.md <<'EOF'
 # Etapa 8 — Proteção de dados em repouso
 
 ## 1. Objetivo
@@ -59,4 +58,3 @@ O teste de recuperação dentro do container confirmou que o conteúdo descripto
 A aplicação passou a armazenar arquivos utilizando AES-256-GCM, com uma DEK individual por arquivo e proteção da chave de dados por uma chave mestra externa ao projeto.
 
 Os testes confirmaram a recuperação dos arquivos legítimos, a restrição de acesso entre usuários e a rejeição de conteúdo adulterado.
-EOF

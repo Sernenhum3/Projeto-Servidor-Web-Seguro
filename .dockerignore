@@ -1,10 +1,30 @@
-.git
-.vscode
-**/.venv
-**/__pycache__
-*.pyc
-app/.env
-app/instance/*.db
-app/instance/*.sqlite3
-# Arquivos criptografados armazenados localmente
-app/instance/arquivos/
+# Metadados, editores e ambientes locais
+.git/
+.github/
+.vscode/
+**/.venv/
+**/venv/
+**/__pycache__/
+*.py[cod]
+
+# Segredos e material de certificados privado
+.env
+.env.*
+**/.env
+**/private/
+*.key
+*.pem
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.csr
+*.srl
+*.old
+
+# Dados locais e arquivos fora do contexto necessario da imagem Flask
+app/instance/
+ca/
+cliente/
+servidor/
+caderno/
