@@ -34,7 +34,11 @@ Cookie: lab_session=usuario-ficticio
 
 O cookie foi transmitido em texto legível durante a comunicação HTTP.
 
-Resultado: o cabeçalho observado confirmou a transmissão do cookie em texto legível na comunicação HTTP. A captura original do Wireshark ainda não foi anexada ao repositório.
+Resultado: a captura de tela anexada abaixo mostra o fluxo TCP acompanhado no Wireshark. A requisição `GET /verificar HTTP/1.1` contém o cabeçalho `Cookie: lab_session=usuario-ficticio`, e a resposta `HTTP/1.0 200 OK` confirma que o servidor recebeu o cookie.
+
+![Captura do Wireshark mostrando o cookie fictício na requisição HTTP](evidencia-cookie-http.png)
+
+A imagem é a evidência visual da análise. O arquivo original de captura `.pcapng` não foi fornecido nesta atualização.
 
 ### Tokens
 
