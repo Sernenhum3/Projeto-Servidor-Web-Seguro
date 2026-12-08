@@ -219,16 +219,16 @@ As rotas principais são `/cadastro`, `/login`, `/painel` e `/logout`. Os testes
 
 ### Situação da Parte 1
 
-| Etapa | Situação registrada |
+| Etapa | Situação documentada |
 |---|---|
 | Ambiente e estrutura | Concluída |
-| CA raiz e intermediária | Concluída |
-| Certificados de servidor e cliente | Concluída |
-| CRL | Em andamento: falta publicar a CRL por HTTP, incluir CRL Distribution Points nos certificados aplicáveis e justificar o intervalo de atualização. |
-| Servidor HTTPS/mTLS | Em andamento: conferir no relatório principal os testes formais restantes de TLS e `testssl.sh`. |
-| Login Argon2id | Concluída |
-| Sessão HMAC-SHA-256 | Concluída |
-| Dados em repouso AES-256-GCM | Concluída |
+| CA raiz e intermediária | Infraestrutura utilizada no projeto; o registro da criação da CA raiz em `caderno/etapa02-ca-raiz.md` ainda precisa ser preenchido. |
+| Certificados de servidor e cliente | Emitidos e utilizados nos testes; completar os dados e evidências que faltam no registro da etapa 03. |
+| CRL | Concluída conforme `caderno/etapa06-crl.md`: emissão, revogação, publicação HTTP e validação pelo Nginx documentadas. |
+| Servidor HTTPS/mTLS | Testes documentados em `caderno/etapa05-servidor.md`: TLS 1.3, rejeição de TLS 1.2, cifras, HSTS, mTLS e análise com `testssl.sh`. As capturas listadas na seção de evidências ainda devem ser anexadas, se exigidas. |
+| Login Argon2id | Concluída; cadastro, autenticação e medições documentados. |
+| Sessão HMAC-SHA-256 | Concluída; integridade do token, expiração, cookies e logout documentados. |
+| Dados em repouso AES-256-GCM | Concluída; criptografia, recuperação, isolamento entre usuários e rejeição de adulteração documentados. |
 
 ## 6. Parte 2 — sete falhas controladas
 
