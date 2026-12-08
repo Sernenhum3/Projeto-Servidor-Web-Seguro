@@ -3,7 +3,7 @@
 
 ## Identificacao
 - Grupo: 1
-- Data e hora: preencher no momento da execucao
+- Data e hora: 02/12/2026 ás 19:40h
 - Responsavel: Krystyan Douglas e Gabriel Siqueira
 
 ## Hipotese
