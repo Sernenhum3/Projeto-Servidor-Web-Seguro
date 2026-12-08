@@ -3,10 +3,10 @@
 ## 1. Hipótese
 
 O armazenamento de senhas utilizando MD5 ou SHA-256
-sem salt permite verificações muito rápidas de tentativas.
+sem salt permite verificações muito rápidas.
 
-O Argon2id aumenta o custo computacional de cada verificação,
-dificultando ataques de adivinhação de senhas.
+O Argon2id aumenta o custo computacional de cada
+verificação, dificultando tentativas de adivinhação.
 
 ## 2. Objetivo
 
@@ -15,21 +15,16 @@ utilizando uma base de dados totalmente sintética.
 
 ## 3. Execução
 
-Criar hashes de senhas fictícias e executar um
-script local de comparação.
+Foi criada uma base fictícia contendo os hashes
+gerados pelos três algoritmos.
 
-Medir a quantidade de verificações por segundo
-para cada algoritmo.
+Um script em Python realizou quatro verificações
+para cada algoritmo e mediu o tempo de execução
+e a quantidade de verificações por segundo.
 
 ## 4. Evidências
 
-Registrar os hashes gerados, os resultados
-das verificações e a velocidade observada.
-
-Base utilizada: dados totalmente fictícios.
-Quantidade de candidatos: 4.
-
-Resultados observados:
+Resultados da primeira execução:
 
 | Algoritmo | Tempo | Tentativas por segundo |
 |-----------|-------|------------------------|
@@ -40,22 +35,41 @@ Resultados observados:
 Os três algoritmos encontraram o candidato
 correto na quarta tentativa.
 
-## 5. Análise
+## 5. Correção
 
-MD5 e SHA-256 apresentaram verificações muito rápidas,
-enquanto Argon2id exigiu mais tempo por tentativa.
+A correção consiste em substituir o armazenamento
+baseado em MD5 e SHA-256 simples pelo Argon2id.
 
-O Argon2id utiliza salt e custo computacional,
-dificultando a realização de verificações em grande escala.
+O Argon2id utiliza salt e custo computacional
+configurável para dificultar verificações em escala.
 
-As medições são ilustrativas e correspondem
-a uma única execução com quatro candidatos.
+## 6. Reteste
 
-## 6. Conclusão
+Foi realizada uma nova execução do comparador.
 
-O experimento demonstrou que hashes rápidos,
-como MD5 e SHA-256 sem salt, são inadequados
-para armazenamento de senhas.
+Resultados observados:
 
-O Argon2id apresentou maior custo de verificação,
-sendo mais apropriado para essa finalidade.
+- MD5: 2058,14 tentativas por segundo.
+- SHA-256 sem salt: 84033,59 tentativas por segundo.
+- Argon2id: 16,60 tentativas por segundo.
+
+Também foram realizadas verificações específicas
+com Argon2id:
+
+- Senha correta aceita: True.
+- Senha incorreta rejeitada: True.
+
+## 7. Análise e conclusão
+
+MD5 e SHA-256 sem salt apresentaram verificações
+mais rápidas que Argon2id.
+
+Os tempos variaram entre as execuções, pois foram
+realizadas poucas verificações e as medições são
+muito curtas.
+
+O experimento demonstrou a importância de utilizar
+um algoritmo próprio para armazenamento de senhas.
+
+O Argon2id foi validado com uma senha correta
+e outra incorreta.

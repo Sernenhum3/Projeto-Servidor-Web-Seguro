@@ -71,3 +71,13 @@ def verificar_argon2(senha):
 
 
 medir("Argon2id", verificar_argon2)
+print("\n=== RETESTE APÓS A CORREÇÃO: ARGON2ID ===")
+
+senha_correta = "AuroraLab#2026"
+senha_incorreta = "Senha-que-nao-corresponde"
+
+print("Senha correta aceita:", verificar_argon2(senha_correta))
+print(
+    "Senha incorreta rejeitada:",
+    not verificar_argon2(senha_incorreta)
+)

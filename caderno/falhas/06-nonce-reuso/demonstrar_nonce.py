@@ -44,3 +44,39 @@ print(xor_cifrados.hex())
 
 print("\nOs resultados são iguais?")
 print(xor_mensagens == xor_cifrados)
+
+print("\n=== RETESTE APÓS A CORREÇÃO ===")
+
+# Nonces diferentes para cada mensagem
+nonce_corrigido1 = b"nonce-lab-02"
+nonce_corrigido2 = b"nonce-lab-03"
+
+# Criptografia com a mesma chave e nonces distintos
+cifrado_corrigido1 = aesgcm.encrypt(
+    nonce_corrigido1, mensagem1, None
+)
+
+cifrado_corrigido2 = aesgcm.encrypt(
+    nonce_corrigido2, mensagem2, None
+)
+
+texto_corrigido1 = cifrado_corrigido1[:-16]
+texto_corrigido2 = cifrado_corrigido2[:-16]
+
+xor_corrigido = calcular_xor(
+    texto_corrigido1,
+    texto_corrigido2
+)
+
+print("Nonces diferentes:", nonce_corrigido1 != nonce_corrigido2)
+
+print(
+    "XOR dos textos cifrados igual ao XOR original:",
+    xor_mensagens == xor_corrigido
+)
+
+print(
+    "Mensagens recuperadas corretamente:",
+    aesgcm.decrypt(nonce_corrigido1, cifrado_corrigido1, None) == mensagem1
+    and aesgcm.decrypt(nonce_corrigido2, cifrado_corrigido2, None) == mensagem2
+)
