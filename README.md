@@ -120,7 +120,8 @@ git push
 A implementação principal está na branch `main`. A documentação das etapas está em `caderno/`:
 
 - `etapa02-ca-raiz.md` — criação da CA raiz;
-- `etapa03-certificados.md` — certificados e cadeia de confiança;
+- `etapa03-certificados.md` — emissão dos certificados finais de servidor e cliente;
+- `etapa04-ca-intermediaria.md` — criação, assinatura e validação da CA intermediária;
 - `etapa05-servidor.md` — Nginx, HTTPS, TLS 1.3, HSTS e mTLS;
 - `etapa06-crl.md` — emissão, revogação e integração de CRLs;
 - `etapa06-login.md` — autenticação com Argon2id;
@@ -222,7 +223,7 @@ As rotas principais são `/cadastro`, `/login`, `/painel` e `/logout`. Os testes
 | Etapa | Situação documentada |
 |---|---|
 | Ambiente e estrutura | Concluída |
-| CA raiz e intermediária | Infraestrutura utilizada no projeto; o registro da criação da CA raiz em `caderno/etapa02-ca-raiz.md` ainda precisa ser preenchido. |
+| CA raiz e intermediária | Documentadas nas etapas 02 e 04; certificados públicos e configurações conferidos. |
 | Certificados de servidor e cliente | Emitidos e utilizados nos testes; completar os dados e evidências que faltam no registro da etapa 03. |
 | CRL | Concluída conforme `caderno/etapa06-crl.md`: emissão, revogação, publicação HTTP e validação pelo Nginx documentadas. |
 | Servidor HTTPS/mTLS | Testes documentados em `caderno/etapa05-servidor.md`: TLS 1.3, rejeição de TLS 1.2, cifras, HSTS, mTLS e análise com `testssl.sh`. As capturas listadas na seção de evidências ainda devem ser anexadas, se exigidas. |
