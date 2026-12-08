@@ -1,0 +1,11 @@
+{
+    "observacao": "Dados totalmente fictícios para fins acadêmicos.",
+    "usuarios": [
+        {
+            "usuario": "usuario-laboratorio",
+            "md5": "31bbb1906680d3c5a215a2a34cbec8c6",
+            "sha256_sem_salt": "7eb9c7bdb98b993359a72de8597069d0050394aecdf7a3b0d8ddf7ccea2d77f2",
+            "argon2id": "$argon2id$v=19$m=65536,t=3,p=4$9IkpqS3tdLRKAAp9+lMDFA$hf46IpelOfEVfj+Z4sNoA78z9f8qvqlfnkegWXKncIg"
+        }
+    ]
+}
