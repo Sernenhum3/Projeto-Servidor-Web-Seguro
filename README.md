@@ -131,7 +131,7 @@ python caderno/falhas/07-cookie-token-inseguro/demonstrar_hmac.py
 python caderno/falhas/07-cookie-token-inseguro/servidor_cookie.py
 ```
 
-Acesse `http://127.0.0.1:8080`. Encerre com `Ctrl+C` no terminal do servidor. A captura original do Wireshark ainda precisa ser adicionada à pasta do experimento; não há imagem válida anexada nesta versão.
+Acesse `http://127.0.0.1:8080`. Encerre com `Ctrl+C` no terminal do servidor. A evidência visual `caderno/falhas/07-cookie-token-inseguro/evidencia-cookie-http.png` está anexada ao relatório. O arquivo original de captura `.pcapng` não foi fornecido nesta atualização.
 
 **Falha 7 — cookie protegido:**
 
