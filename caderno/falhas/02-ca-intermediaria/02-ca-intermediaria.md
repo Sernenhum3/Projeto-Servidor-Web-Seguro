@@ -29,14 +29,15 @@ Conclusão: sem `pathLen`, a intermediária não impõe um limite próprio para 
 
 Foi utilizado o certificado `intermediaria-keyusage-isolado.crt`, gerado a partir de `intermediaria-keyusage-isolado.ext`. Essa configuração mantém `CA:TRUE` e `pathLen:1`, mas define `keyUsage` somente como `cRLSign`, sem `keyCertSign`. O limite de profundidade permite a CA subordinada, isolando o efeito da ausência de `keyCertSign`.
 
-Resultado:
+Resultado observado no Git Bash com OpenSSL:
 
 ```text
-error 32 at 2 depth lookup:
-key usage does not include certificate signing.
+error 79 at 2 depth lookup: invalid CA certificate
+error 32 at 2 depth lookup: key usage does not include certificate signing
+error caderno/falhas/02-ca-intermediaria/servidor-subordinado.crt: verification failed
 ```
 
-Conclusão: a extensão está presente, mas não autoriza a assinatura de certificados. A validação rejeitou a cadeia.
+O OpenSSL apresentou dois diagnósticos para o certificado intermediário: ele foi considerado uma CA inválida para a cadeia e, especificamente, a extensão `keyUsage` não permite a assinatura de certificados. A validação rejeitou a cadeia, como esperado para este cenário.
 
 ### Cenário 3 — Ausência completa da extensão keyUsage
 
@@ -125,7 +126,7 @@ openssl verify -verbose -show_chain -CAfile "$DIR/root-teste.crt" -untrusted "$D
 # Cenário 2: conferir CA:TRUE, pathLen:1 e somente cRLSign
 openssl x509 -in "$DIR/intermediaria-keyusage-isolado.crt" -noout -text | grep -E -A4 "Basic Constraints|Key Usage"
 
-# Validar a cadeia — deve falhar por ausência de keyCertSign (erro 32)
+# Validar a cadeia — deve falhar (erros 79 e 32)
 cat "$DIR/subordinada-sem-pathlen.crt" "$DIR/intermediaria-keyusage-isolado.crt" > "$DIR/cadeia-teste2.pem"
 openssl verify -verbose -show_chain -CAfile "$DIR/root-teste.crt" -untrusted "$DIR/cadeia-teste2.pem" "$DIR/servidor-subordinado.crt"
 
@@ -144,7 +145,7 @@ Os resultados observados foram: aceitação no primeiro teste, erro 25 no teste 
 | Cenário | Configuração avaliada | Resultado observado |
 |---|---|---|
 | 1. Sem pathLen | `CA:TRUE`; `keyCertSign, cRLSign` | Cadeia com subordinada aceita; com `pathLen:0`, erro 25. |
-| 2. keyUsage somente cRLSign | `CA:TRUE`; `pathLen:1`; `cRLSign` | Erro 32: sem autorização para assinar certificados. |
+| 2. keyUsage somente cRLSign | `CA:TRUE`; `pathLen:1`; `cRLSign` | Erros 79 e 32: CA inválida e sem autorização para assinar certificados. |
 | 3. Sem keyUsage | `CA:TRUE`; `pathLen:0` | Cadeia do certificado final aceita (`OK`). |
 | 4. Sem pathLen e sem keyUsage | `CA:TRUE` | Cadeia com CA subordinada aceita (`OK`). |
 
