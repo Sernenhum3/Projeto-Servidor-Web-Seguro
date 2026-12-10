@@ -173,7 +173,6 @@ A implementação principal está na branch `main`. A documentação das etapas 
 
 | Etapa do PDF | Caderno |
 |---|---|
-| 01 — Ambiente e ficha | [etapa01-ambiente-ficha.md](caderno/etapa01-ambiente-ficha.md) |
 | 02 — CA raiz e intermediária | [etapa02-ca.md](caderno/etapa02-ca.md) |
 | 03 — Certificados | [etapa03-certificados.md](caderno/etapa03-certificados.md) |
 | 04 — CRL | [etapa04-crl.md](caderno/etapa04-crl.md) |
