@@ -1,0 +1,4 @@
+[v3_intermediate]
+subjectKeyIdentifier = hash
+authorityKeyIdentifier = keyid:always,issuer
+basicConstraints = critical, CA:TRUE
