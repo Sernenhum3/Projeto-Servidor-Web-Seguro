@@ -119,11 +119,10 @@ git push
 
 A implementação principal está na branch `main`. A documentação das etapas está em `caderno/`:
 
-- `etapa02-ca-raiz.md` — criação da CA raiz;
+- `etapa02-ca.md` — criação e configuração da CA raiz e da CA intermediária;
 - `etapa03-certificados.md` — emissão dos certificados finais de servidor e cliente;
-- `etapa04-ca-intermediaria.md` — criação, assinatura e validação da CA intermediária;
+- `etapa04-crl.md` — emissão, revogação e integração de CRLs;
 - `etapa05-servidor.md` — Nginx, HTTPS, TLS 1.3, HSTS e mTLS;
-- `etapa06-crl.md` — emissão, revogação e integração de CRLs;
 - `etapa06-login.md` — autenticação com Argon2id;
 - `etapa07-sessao.md` — sessões e HMAC-SHA-256;
 - `etapa08-dados-repouso.md` — proteção de arquivos com AES-256-GCM.
@@ -223,9 +222,9 @@ As rotas principais são `/cadastro`, `/login`, `/painel` e `/logout`. Os testes
 | Etapa | Situação documentada |
 |---|---|
 | Ambiente e estrutura | Concluída |
-| CA raiz e intermediária | Documentadas nas etapas 02 e 04; certificados públicos e configurações conferidos. |
-| Certificados de servidor e cliente | Emitidos e utilizados nos testes; completar os dados e evidências que faltam no registro da etapa 03. |
-| CRL | Concluída conforme `caderno/etapa06-crl.md`: emissão, revogação, publicação HTTP e validação pelo Nginx documentadas. |
+| CA raiz e intermediária | Documentadas na Etapa 02; certificados públicos e configurações conferidos. |
+| Certificados de servidor e cliente | Emitidos, utilizados nos testes e documentados na Etapa 03. |
+| CRL | Concluída conforme `caderno/etapa04-crl.md`: emissão, revogação, publicação HTTP e validação pelo Nginx documentadas. |
 | Servidor HTTPS/mTLS | Testes documentados em `caderno/etapa05-servidor.md`: TLS 1.3, rejeição de TLS 1.2, cifras, HSTS, mTLS e análise com `testssl.sh`. As capturas listadas na seção de evidências ainda devem ser anexadas, se exigidas. |
 | Login Argon2id | Concluída; cadastro, autenticação e medições documentados. |
 | Sessão HMAC-SHA-256 | Concluída; integridade do token, expiração, cookies e logout documentados. |
