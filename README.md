@@ -77,10 +77,10 @@ git push
 | Nº | Relatório | Cenário |
 |---|---|---|
 | 01 | [Certificado inválido](caderno/falhas/01-certificado-invalido.md) | SAN incorreto e certificado expirado; OpenSSL e curl. |
-| 02 | [CA intermediária](caderno/falhas/02-ca-intermediaria/02-ca-intermediaria.md) | `pathLen` e `keyCertSign`; OpenSSL e Schannel. |
+| 02 | [CA intermediária](caderno/falhas/02-ca-intermediaria/02-ca-intermediaria.md) | `pathLen`, `keyUsage` e validação de cadeia com OpenSSL. |
 | 03 | [Cliente revogado](caderno/falhas/03-cliente-revogado/03-cliente-revogado.md) | CRL, bloqueio do certificado antigo e acesso com certificado renovado. |
 | 04 | [TLS antigo e cifras fracas](caderno/falhas/04-tls-fraco/04-tls-fraco.md) | TLS 1.0/1.1/1.2 e CBC; comparação antes/depois com `testssl.sh`. |
-| 05 | [Hashes de senhas](caderno/falhas/05-hashes-fracos/05-hashes-fracos.md) | MD5, SHA-256 sem salt e Argon2id; comparação local. |
+| 05 | [Hashes de senhas](caderno/falhas/05-hashes-fracos/05-hashes-fracos.md) | MD5, SHA-256 sem salt e Argon2id; 20 amostras, mediana e CSV. |
 | 06 | [Reutilização de nonce](caderno/falhas/06-nonce-reuso/06-nonce-reuso.md) | AES-GCM com nonce repetido e reteste com nonces distintos. |
 | 07 | [Cookies e tokens](caderno/falhas/07-cookie-token-inseguro/07-cookie-token-inseguro.md) | Cookie por HTTP, atributos de proteção e tokens com/sem HMAC. |
 
