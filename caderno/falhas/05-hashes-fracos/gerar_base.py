@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 
 from argon2 import PasswordHasher
-
+from argon2.low_level import Type
 # Diretório deste laboratório
 PASTA = Path(__file__).resolve().parent
 
@@ -13,8 +13,15 @@ SENHA = "AuroraLab#2026"
 
 senha_bytes = SENHA.encode("utf-8")
 
-# Gerador Argon2id
-argon2 = PasswordHasher()
+# Gerador Argon2id com os parâmetros da versão estável
+argon2 = PasswordHasher(
+    time_cost=8,
+    memory_cost=65536,
+    parallelism=2,
+    hash_len=32,
+    salt_len=16,
+    type=Type.ID
+)
 
 # Criar os três hashes
 registro = {
