@@ -1,6 +1,58 @@
 # Servidor Web Seguro — Clínica Aurora
 
-Projeto acadêmico de Engenharia da Computação — Grupo 1.
+Projeto acadêmico de Segurança de Dados — Engenharia da Computação, Grupo 1 (Ficha 01).
+
+**Integrantes:** Krystyan Douglas e Gabriel Siqueira.
+
+Servidor HTTPS de laboratório com PKI própria, autenticação mTLS administrativa, cadastro/login Argon2id, sessões autenticadas por HMAC-SHA-256 e arquivos protegidos com AES-256-GCM. Apenas dados sintéticos, em rede isolada.
+
+## Sumário
+
+- [Ficha 01 — parâmetros obrigatórios](#ficha-01--parâmetros-obrigatórios)
+- [Arquitetura](#arquitetura)
+- [1. Organização do trabalho](#1-organização-do-trabalho)
+- [2. Acessar o trabalho neste computador](#2-acessar-o-trabalho-neste-computador)
+- [3. Acessar em outro computador](#3-acessar-em-outro-computador)
+- [4. Atualizar e conferir o Git](#4-atualizar-e-conferir-o-git)
+- [5. Parte 1 — servidor seguro](#5-parte-1--servidor-seguro)
+  - [Requisitos](#requisitos)
+  - [Arquivos locais necessários](#arquivos-locais-necessários)
+  - [Iniciar o servidor](#iniciar-o-servidor)
+  - [Acesso local](#acesso-local)
+  - [Situação da Parte 1](#situação-da-parte-1)
+- [6. Parte 2 — sete falhas controladas](#6-parte-2--sete-falhas-controladas)
+- [7. Regras do repositório](#7-regras-do-repositório)
+
+## Ficha 01 — parâmetros obrigatórios
+
+| Parâmetro | Ficha 01 |
+|---|---|
+| Domínio principal | `portal.clinica-aurora.lab` |
+| SANs do servidor | DNS `portal.clinica-aurora.lab`; DNS `www.clinica-aurora.lab`; IP `10.20.1.10` |
+| Validade da raiz | 10 anos (3650 dias na implementação) |
+| Validade da intermediária | 5 anos (1825 dias na implementação) |
+| Validade do servidor | 90 dias |
+| Validade do cliente | 30 dias |
+| Chaves das CAs | ECDSA P-384 (`secp384r1`) |
+| Chaves do servidor e cliente | ECDSA P-256 (`secp256r1` / `prime256v1`) |
+| TLS | Somente TLS 1.3 |
+| Grupos TLS | X25519 e secp256r1 |
+| Suítes TLS | `TLS_AES_128_GCM_SHA256`, `TLS_CHACHA20_POLY1305_SHA256` |
+| Argon2id | Aproximadamente 150 ms; máximo de 64 MiB; 2 threads |
+
+A assinatura dos certificados finais é ECDSA-SHA384, feita pela intermediária P-384; as chaves dos titulares são P-256. A aplicação utiliza Argon2id com `t=8`, `m=65536 KiB`, `p=2`. As medianas registradas são 157,238 ms (geração) e 160,388 ms (verificação isolada).
+
+## Arquitetura
+
+```text
+Navegador -- HTTPS/TLS 1.3 --> Nginx -- HTTP interno --> Flask/Gunicorn
+                              |                        |-- SQLite (hashes e metadados)
+                              |-- /admin/ (mTLS + CRL)  |-- arquivos AES-256-GCM
+                              |-- /crl/ (HTTP público no laboratório)
+CA raiz P-384 --> CA intermediária P-384 --> servidor e cliente P-256
+```
+
+A conexão TLS termina no Nginx; o proxy utiliza HTTP na rede interna do Docker. A chave privada da raiz fica fora do servidor e as chaves/segredos locais não são versionados.
 
 O repositório está organizado em duas partes, mantidas em branches separadas para preservar a versão estável do servidor.
 
@@ -119,19 +171,27 @@ git push
 
 A implementação principal está na branch `main`. A documentação das etapas está em `caderno/`:
 
-- `etapa02-ca.md` — criação e configuração da CA raiz e da CA intermediária;
-- `etapa03-certificados.md` — emissão dos certificados finais de servidor e cliente;
-- `etapa04-crl.md` — emissão, revogação e integração de CRLs;
-- `etapa05-servidor.md` — Nginx, HTTPS, TLS 1.3, HSTS e mTLS;
-- `etapa06-login.md` — autenticação com Argon2id;
-- `etapa07-sessao.md` — sessões e HMAC-SHA-256;
-- `etapa08-dados-repouso.md` — proteção de arquivos com AES-256-GCM.
+| Etapa do PDF | Caderno |
+|---|---|
+| 01 — Ambiente e ficha | [etapa01-ambiente-ficha.md](caderno/etapa01-ambiente-ficha.md) |
+| 02 — CA raiz e intermediária | [etapa02-ca.md](caderno/etapa02-ca.md) |
+| 03 — Certificados | [etapa03-certificados.md](caderno/etapa03-certificados.md) |
+| 04 — CRL | [etapa04-crl.md](caderno/etapa04-crl.md) |
+| 05 — Servidor HTTPS | [etapa05-servidor.md](caderno/etapa05-servidor.md) |
+| 06 — Login Argon2id | [etapa06-login.md](caderno/etapa06-login.md) |
+| 07 — Sessão HMAC | [etapa07-sessao.md](caderno/etapa07-sessao.md) |
+| 08 — Dados em repouso | [etapa08-dados-repouso.md](caderno/etapa08-dados-repouso.md) |
+
+Medições originais: [geração Argon2id](caderno/medicoes-argon2.csv) e [verificação Argon2id](caderno/medicao-verificacao-argon2.csv).
+
+Organizamos o caderno em oito etapas, com hipóteses, configurações, comandos, procedimentos de verificação, resultados e conclusões. Os experimentos de falhas controladas estão na branch `lab/falhas-controladas`.
 
 ### Requisitos
 
 - Git for Windows e Git Bash;
 - Docker Desktop com contêineres Linux;
 - Docker Compose v2;
+- Python (para medições locais) e dependências de `app/requirements.txt`;
 - OpenSSL disponível no Git Bash.
 
 Confira:
@@ -141,7 +201,18 @@ git --version
 docker --version
 docker compose version
 openssl version
+python --version
 ```
+
+Versões registradas no ambiente:
+
+| Ferramenta | Versão registrada |
+|---|---|
+| Git | 2.52.0 |
+| Docker | 29.8.2 |
+| Docker Compose | 5.5.1 |
+| OpenSSL | 3.5.4 |
+| Python | 3.14.0 |
 
 ### Arquivos locais necessários
 
@@ -169,7 +240,7 @@ else
 fi
 ```
 
-O Compose também utiliza a chave mestra externa em `C:/CA-Offline-Grupo1/private/file-master.env`. Esse arquivo deve conter `FILE_MASTER_KEY` e permanecer fora do repositório. Preserve a chave mestra original se já houver arquivos criptografados; substituí-la pode impedir a recuperação desses arquivos. Em outro computador, ajuste o caminho do secret no `docker-compose.yml` para o arquivo protegido dessa máquina.
+O Compose também utiliza a chave mestra externa em `C:/CA-Offline-Grupo1/private/file-master.env`. Esse arquivo deve conter `FILE_MASTER_KEY` em hexadecimal (64 caracteres representando 32 bytes) e permanecer fora do repositório. Não exiba o conteúdo. Para uma instalação nova sem dados anteriores, gerar uma chave aleatória de 256 bits; para uma instalação existente, preservar a chave original. A chave privada do servidor deve corresponder ao certificado vigente. As chaves privadas são provisionadas localmente. Se estiverem indisponíveis, é necessário provisionar uma identidade de laboratório autorizada, sem sobrescrever os arquivos em uso. Preserve a chave mestra original se já houver arquivos criptografados; substituí-la pode impedir a recuperação desses arquivos. Em outro computador, ajuste o caminho do secret no `docker-compose.yml` para o arquivo protegido dessa máquina.
 
 ### Iniciar o servidor
 
@@ -186,6 +257,7 @@ Consultar logs:
 
 ```bash
 docker compose logs --since=10m flask-app nginx
+docker compose logs --tail=30 nginx
 ```
 
 Parar os contêineres sem apagar dados locais:
@@ -215,26 +287,28 @@ curl --cacert ca/raiz/root-ca.crt \
   https://portal.clinica-aurora.lab/login
 ```
 
-As rotas principais são `/cadastro`, `/login`, `/painel` e `/logout`. Os testes administrativos com mTLS estão descritos em `caderno/etapa05-servidor.md`.
+As rotas principais são `/cadastro`, `/login`, `/painel`, `/logout`, `/arquivos` e `/arquivos/<identificador>/download`. A área `/admin/` exige certificado de cliente vigente e não revogado. As CRLs são publicadas em `/crl/root-ca.crl` e `/crl/intermediate-ca.crl` por HTTP. O IP `10.20.1.10` é um SAN do certificado; o arquivo `hosts` acima usa loopback e não configura esse IP na rede. Os testes administrativos com mTLS estão descritos em `caderno/etapa05-servidor.md`.
 
 ### Situação da Parte 1
 
-| Etapa | Situação documentada |
+| Etapa | Situação e evidências |
 |---|---|
-| Ambiente e estrutura | Concluída |
-| CA raiz e intermediária | Documentadas na Etapa 02; certificados públicos e configurações conferidos. |
-| Certificados de servidor e cliente | Emitidos, utilizados nos testes e documentados na Etapa 03. |
-| CRL | Concluída conforme `caderno/etapa04-crl.md`: emissão, revogação, publicação HTTP e validação pelo Nginx documentadas. |
-| Servidor HTTPS/mTLS | Testes documentados em `caderno/etapa05-servidor.md`: TLS 1.3, rejeição de TLS 1.2, cifras, HSTS, mTLS e análise com `testssl.sh`. As capturas listadas na seção de evidências ainda devem ser anexadas, se exigidas. |
-| Login Argon2id | Concluída; cadastro, autenticação e medições documentados. |
-| Sessão HMAC-SHA-256 | Concluída; integridade do token, expiração, cookies e logout documentados. |
-| Dados em repouso AES-256-GCM | Concluída; criptografia, recuperação, isolamento entre usuários e rejeição de adulteração documentados. |
+| 01 — Ambiente | Estrutura do repositório, Ficha 01 e exclusão de segredos. |
+| 02 — CA | Raiz e intermediária ECDSA P-384, extensões e hierarquia. |
+| 03 — Certificados | Certificados P-256, SANs, cadeia e PKCS#12. |
+| 04 — CRL | Revogação, publicação HTTP e validação de certificados. |
+| 05 — Servidor | TLS 1.3, HSTS, mTLS e análise testssl.sh. |
+| 06 — Login | Argon2id calibrado e medições em CSV. |
+| 07 — Sessão | Cookies protegidos e tokens HMAC-SHA-256. |
+| 08 — Arquivos | AES-256-GCM, DEKs individuais e chave mestra externa. |
+
+Certificados e CRLs têm vencimento: conferir a validade antes da demonstração.
 
 ## 6. Parte 2 — sete falhas controladas
 
-A Parte 2 foi executada e documentada na branch publicada `lab/falhas-controladas`. Consulte o [índice das sete falhas](https://github.com/Sernenhum3/Projeto-Servidor-Web-Seguro/tree/lab/falhas-controladas/caderno/falhas).
+A Parte 2 está documentada na branch publicada `lab/falhas-controladas`. Consulte o [índice das sete falhas](https://github.com/Sernenhum3/Projeto-Servidor-Web-Seguro/tree/lab/falhas-controladas/caderno/falhas).
 
-Os experimentos usam dados fictícios e serviços locais/contêineres separados da versão estável. Não faça merge da branch experimental na `main` antes da revisão do grupo/professor.
+Os experimentos devem usar dados fictícios e serviços locais/contêineres separados da versão estável. Não faça merge da branch experimental na `main` antes da revisão do grupo/professor.
 
 ## 7. Regras do repositório
 
