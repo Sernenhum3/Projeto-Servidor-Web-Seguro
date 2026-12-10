@@ -1,11 +1,11 @@
-
 # Etapa 06 — Login com Argon2id
 
-## 1. Identificação
+**Projeto:** Servidor Web Seguro — Clínica Aurora  
+**Equipe:** Grupo 1 — Krystyan Douglas e Gabriel Siqueira  
+**Data:** 06/12/2026
 
-- Projeto: Servidor Web Seguro — Clínica Aurora
-- Equipe: Grupo 1
-- Data: 06/12/2026
+## Ambiente
+
 - Sistema operacional: Windows 11
 - Processador: Intel Core i5-12450HX
 - Processadores lógicos: 12
@@ -24,7 +24,7 @@ Foram avaliadas 24 combinações de parâmetros:
 - Memory cost: 32, 48 e 64 MiB.
 - Parallelism: 2 threads.
 
-Cada combinação foi executada três vezes. A mediana dos tempos foi utilizada para comparar os resultados.
+Cada combinação foi executada três vezes (72 medições no total). A mediana dos tempos foi utilizada para comparar os resultados.
 
 O script utilizado foi:
 
@@ -49,7 +49,7 @@ A diferença em relação à meta de 150 ms foi de aproximadamente 4,8%.
 
 ## 5. Conclusão
 
-A aplicação Flask foi implementada com cadastro e login utilizando Argon2id. Os parâmetros selecionados foram aplicados ao processo de criação e verificação de senhas.
+Implementamos a aplicação Flask com cadastro e login utilizando Argon2id. Os parâmetros selecionados foram aplicados ao processo de criação e verificação de senhas.
 
 Os testes confirmaram o cadastro, a autenticação, a rejeição de senhas incorretas e a geração de hashes diferentes para a mesma senha, devido ao uso de salts aleatórios.
 
@@ -93,3 +93,33 @@ Foram realizados os seguintes testes:
 | Parâmetros do Argon2id no banco | Conferidos |
 | Integração com Nginx e HTTPS | Aprovado |
 | Funcionamento em Docker com Gunicorn | Aprovado |
+
+
+## 8. Arquivos e procedimentos de verificação
+
+- `app/config.py`: t=8, m=65536 KiB, p=2, hash de 32 bytes, salt de 16 bytes.
+- `app/__init__.py`: `PasswordHasher` com `Type.ID`.
+- `app/routes/autenticacao.py` e `app/models/usuario.py`: cadastro, login e armazenamento do hash completo com versão, parâmetros e salt.
+
+Preparamos o ambiente Python e executamos os scripts de medição. Em novas medições, os CSVs existentes devem ser preservados:
+
+```bash
+python -m venv .venv
+source .venv/Scripts/activate
+python --version
+python -m pip install -r app/requirements.txt
+python app/scripts/medir_argon2.py
+python app/scripts/medir_verificacao_argon2.py
+```
+
+Inicialização e acompanhamento dos serviços da aplicação:
+
+```bash
+docker compose up -d --build
+docker compose ps
+docker compose logs --since=10m flask-app nginx
+```
+
+Realizamos os testes de cadastro e login pela interface da aplicação.
+
+A mediana de 157,238 ms corresponde à geração do hash; 160,388 ms corresponde à verificação isolada. O tempo integral da requisição de login inclui também a comunicação, as consultas ao banco e o processamento da aplicação. Os dois arquivos CSV constituem as evidências quantitativas da calibração.

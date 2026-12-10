@@ -1,11 +1,8 @@
 # Etapa 05 — Configuração e validação do servidor HTTPS
 
-## 1. Identificação
-
-- Projeto: Servidor Web Seguro — Clínica Aurora
-- Equipe: Grupo 1
-- Data: 07/12/2026 ás 23:27h
-- Autor: Krystyan Douglas e Gabriel Siqueira.
+**Projeto:** Servidor Web Seguro — Clínica Aurora  
+**Equipe:** Grupo 1 — Krystyan Douglas e Gabriel Siqueira  
+**Data:** 06/12/2026
 
 ## 2. Objetivo
 
@@ -15,22 +12,22 @@ O servidor deve aceitar conexões HTTPS exclusivamente com TLS 1.3, aplicar as c
 
 ## 3. Configuração do Docker
 
-Foi utilizado o Docker Compose com a imagem `nginx:stable-alpine`.
+Utilizamos o Docker Compose com a imagem `nginx:stable-alpine`.
 
 O serviço disponibiliza as portas:
 
 - 80: HTTP.
 - 443: HTTPS.
 
-Os arquivos de configuração, certificados e conteúdos necessários são disponibilizados ao contêiner por meio de volumes.
+Os arquivos de configuração, certificados, chave privada de servidor e CRLs são disponibilizados ao contêiner por montagens somente leitura (`:ro`). O Flask não publica a porta 5000 no host. As portas 80 e 443 do Nginx não estão explicitamente limitadas ao loopback; manter a rede do laboratório isolada e confirmar o firewall.
 
 ## 4. Configuração do Nginx
 
-Foi criado o arquivo `servidor/nginx/nginx.conf`.
+Criamos o arquivo `servidor/nginx/nginx.conf`.
 
 Principais configurações:
 
-- Redirecionamento HTTP para HTTPS.
+- Redirecionamento HTTP para HTTPS, exceto a rota de publicação `/crl/`.
 - TLS 1.3 como única versão permitida.
 - Cifras permitidas: `TLS_AES_128_GCM_SHA256` e `TLS_CHACHA20_POLY1305_SHA256`.
 - Curvas criptográficas X25519 e secp256r1.
@@ -44,23 +41,24 @@ Principais configurações:
 
 ## 5. Inicialização e validação
 
-Inicialização do ambiente:
+Iniciamos os serviços e validamos a configuração com:
 
 ```bash
-docker compose up -d
-```
-
-Verificação dos contêineres:
-
-```bash
+docker compose config --quiet
+docker compose up -d --build
 docker compose ps
-```
-
-Verificação da configuração do Nginx:
-
-```bash
 docker compose exec nginx nginx -t
 ```
+
+Consulta de logs e encerramento sem apagar os volumes:
+
+```bash
+docker compose logs --since=10m flask-app nginx
+docker compose logs --tail=30 nginx
+docker compose down
+```
+
+O encerramento deve ser realizado após os testes. Não utilizar `docker compose down -v` como rotina.
 
 **Resultados:**
 
@@ -80,7 +78,7 @@ curl -I http://portal.clinica-aurora.lab
 
 ## 7. Teste do certificado e TLS 1.3
 
-Foi utilizada a ferramenta OpenSSL:
+Utilizamos a ferramenta OpenSSL:
 
 ```bash
 openssl s_client \
@@ -172,7 +170,7 @@ Conclusão: o acesso administrativo foi bloqueado.
 
 ### Teste 3 — Área administrativa com certificado válido
 
-Foi utilizada a ferramenta OpenSSL para apresentar o certificado de cliente e sua chave privada.
+Utilizamos a ferramenta OpenSSL para apresentar o certificado de cliente e sua chave privada.
 
 A requisição para `/admin` retornou:
 
@@ -193,7 +191,7 @@ Conclusão: a verificação de revogação está funcionando.
 
 ## 12. Análise com testssl.sh
 
-Foi utilizada a ferramenta `testssl.sh` versão 3.2.5, executada por meio do Docker.
+Utilizamos a ferramenta `testssl.sh` versão 3.2.5, executada por meio do Docker.
 
 Para reconhecer a autoridade certificadora privada do projeto, a CA raiz pública foi disponibilizada ao contêiner.
 
@@ -226,17 +224,17 @@ MSYS_NO_PATHCONV=1 docker run --rm \
 - Classificação: A+.
 - Cadeia de confiança: OK.
 
-A primeira análise apresentou uma cadeia incompleta porque a CA raiz privada não estava disponível para o scanner. Após fornecer o certificado raiz com `--add-ca`, a cadeia foi validada e a classificação passou para A+.
+O scanner precisa conhecer o certificado público da CA privada para validar a cadeia. O fullchain deve incluir a intermediária, enquanto a raiz é instalada como âncora de confiança. Após fornecer o certificado raiz com `--add-ca`, a cadeia foi validada e a classificação passou para A+.
 
 Observação: o teste foi realizado na página pública `/`. A autenticação mTLS foi verificada separadamente na rota administrativa.
 
 ## 13. Evidências
 
-Adicionar capturas de tela dos seguintes resultados:
+As verificações da configuração e dos testes de rede abrangem:
 
 1. Contêineres em execução.
 2. Teste `nginx -t`.
-3. Redirecionamento HTTP para HTTPS.
+3. Redirecionamento HTTP para HTTPS, exceto a rota de publicação `/crl/`.
 4. Negociação TLS 1.3.
 5. Rejeição do TLS 1.2.
 6. Testes das duas cifras permitidas.
@@ -246,14 +244,42 @@ Adicionar capturas de tela dos seguintes resultados:
 10. Rejeição de certificado revogado.
 11. Análise do `testssl.sh`, com classificação A+.
 
-## 14. Conclusão
+## 14. Procedimento complementar de verificação
 
-A configuração do servidor HTTPS foi concluída utilizando Nginx em Docker, TLS 1.3, cifras criptográficas restritas e certificados emitidos pela hierarquia de CAs do projeto.
+O procedimento complementar verifica individualmente as cifras e os grupos permitidos, os cabeçalhos HTTPS e o controle de acesso administrativo.
+
+No ambiente do laboratório, configurar os nomes no arquivo `hosts` conforme o README. Importar somente o certificado público da raiz na loja confiável do navegador/sistema; importar o PKCS#12 no perfil autorizado para mTLS. Não desativar a validação TLS. A instalação e o acesso sem aviso devem ser demonstrados no navegador.
+
+```bash
+for suite in TLS_AES_128_GCM_SHA256 TLS_CHACHA20_POLY1305_SHA256; do
+  openssl s_client -connect portal.clinica-aurora.lab:443 \
+    -servername portal.clinica-aurora.lab -tls1_3 -ciphersuites "$suite" \
+    -CAfile ca/raiz/root-ca.crt -verify_hostname portal.clinica-aurora.lab \
+    -verify_return_error -brief < /dev/null
+done
+for grupo in X25519 secp256r1; do
+  openssl s_client -connect portal.clinica-aurora.lab:443 \
+    -servername portal.clinica-aurora.lab -tls1_3 -groups "$grupo" \
+    -CAfile ca/raiz/root-ca.crt -verify_hostname portal.clinica-aurora.lab \
+    -verify_return_error -brief < /dev/null
+done
+curl --cacert ca/raiz/root-ca.crt -I https://portal.clinica-aurora.lab/login
+curl --cacert ca/raiz/root-ca.crt -i https://portal.clinica-aurora.lab/admin/
+curl --cacert ca/raiz/root-ca.crt \
+  --cert cliente/certificados/client.crt --key cliente/certificados/private/client.key \
+  -i https://portal.clinica-aurora.lab/admin/
+```
+
+Os dois primeiros grupos de testes devem negociar somente as opções autorizadas; a varredura completa do testssl.sh deve demonstrar a ausência de opções extras. O acesso sem certificado deve retornar 403; com certificado vigente, espera-se HTTP 200 em `/admin/`. O HTTP 301 em `/admin` confirma o redirecionamento; o HTTP 200 em `/admin/` é o resultado esperado para o acesso final. O último comando pressupõe um curl com suporte a PEM/OpenSSL; se usar Schannel, utilizar o certificado importado na loja do Windows ou o OpenSSL. A validação TLS deve permanecer habilitada e os dados privados devem ser mascarados nas evidências.
+
+## 15. Conclusão
+
+Configuramos o servidor HTTPS utilizando Nginx em Docker, TLS 1.3, cifras criptográficas restritas e certificados emitidos pela hierarquia de CAs do projeto.
 
 Os testes confirmaram a validação da cadeia de certificados, o redirecionamento HTTP para HTTPS, a presença de HSTS e a rejeição de versões antigas do TLS.
 
 A autenticação mútua TLS e a verificação de certificados revogados também foram testadas.
 
-A análise realizada com `testssl.sh` apresentou pontuação 96 e classificação A+, após o fornecimento da CA raiz privada ao scanner.
+A análise realizada com `testssl.sh` apresentou pontuação 96 e classificação A+, após o fornecimento do certificado público da CA raiz ao scanner.
 
 **Conclusão geral:** os testes realizados demonstraram o funcionamento das proteções previstas para o servidor HTTPS da Clínica Aurora.

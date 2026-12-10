@@ -1,5 +1,8 @@
-cat > caderno/etapa08-dados-repouso.md <<'EOF'
-# Etapa 8 — Proteção de dados em repouso
+# Etapa 08 — Proteção de dados em repouso
+
+**Projeto:** Servidor Web Seguro — Clínica Aurora  
+**Equipe:** Grupo 1 — Krystyan Douglas e Gabriel Siqueira  
+**Data:** 08/12/2026
 
 ## 1. Objetivo
 
@@ -7,7 +10,7 @@ Implementar o armazenamento seguro de arquivos enviados pelos usuários, protege
 
 ## 2. Implementação
 
-Foi utilizada criptografia autenticada AES-256-GCM.
+Utilizamos criptografia autenticada AES-256-GCM.
 
 Cada arquivo recebe uma chave de dados (DEK) individual, gerada aleatoriamente com 256 bits. Essa chave é utilizada para criptografar o conteúdo do arquivo.
 
@@ -20,7 +23,7 @@ O armazenamento contém os metadados necessários para a recuperação:
 - Nonce, texto cifrado e tag do arquivo.
 - Nonce, texto cifrado e tag da DEK.
 
-O conteúdo original não é armazenado em texto puro na pasta de arquivos criptografados.
+O conteúdo original não é armazenado em texto puro na pasta de arquivos criptografados. Os nomes originais, proprietários e datas permanecem legíveis no SQLite. A proteção implementada se refere ao conteúdo persistido no armazenamento cifrado; os buffers temporários do upload não fazem parte dessa garantia. O limite do Flask é 16 MiB, mas o Nginx não possui `client_max_body_size` explícito, portanto o proxy pode recusar uploads maiores antes do Flask.
 
 ## 3. Proteção da chave mestra
 
@@ -59,4 +62,28 @@ O teste de recuperação dentro do container confirmou que o conteúdo descripto
 A aplicação passou a armazenar arquivos utilizando AES-256-GCM, com uma DEK individual por arquivo e proteção da chave de dados por uma chave mestra externa ao projeto.
 
 Os testes confirmaram a recuperação dos arquivos legítimos, a restrição de acesso entre usuários e a rejeição de conteúdo adulterado.
-EOF
+
+
+## 7. Arquivos responsáveis e procedimento de verificação
+
+- `app/security/arquivos.py`: DEK de 256 bits, dois nonces de 12 bytes, tags de 16 bytes, AAD e AES-GCM para conteúdo e DEK.
+- `app/routes/arquivos.py`: upload, download, controle por proprietário e tratamento de `InvalidTag` (HTTP 500 antes do envio do conteúdo).
+- `app/models/arquivo.py`: metadados e consulta vinculada ao usuário.
+- `app/config.py`, `app/__init__.py` e `docker-compose.yml`: carregamento e validação da chave mestra externa.
+
+Inicialização e acompanhamento dos serviços da aplicação:
+
+```bash
+docker compose up -d --build
+docker compose ps
+docker compose logs --since=10m flask-app nginx
+```
+
+Realizamos os testes funcionais pela aplicação. O procedimento de verificação utiliza somente contas e arquivos sintéticos:
+
+1. Enviar um arquivo de teste e conferir a existência do registro cifrado em `app/instance/arquivos/` (JSON com nonce, ciphertext, tag e DEK protegida). Base64 é codificação, não a proteção criptográfica.
+2. Baixar o arquivo e comparar os bytes com o original; como verificação complementar no Git Bash, `cmp arquivo-original.txt arquivo-baixado.txt` ou `sha256sum arquivo-original.txt arquivo-baixado.txt` (substituir pelos nomes efetivos).
+3. Confirmar que uma segunda conta sintética não consegue baixar o arquivo da primeira.
+4. Em cópia descartável do ambiente/dados, alterar um byte do conteúdo cifrado, solicitar download e verificar que a aplicação recusa a recuperação antes da entrega. Preservar o original e retestar após restaurá-lo. Não modificar documentos reais nem a chave mestra.
+
+A chave mestra deve permanecer fora do repositório. A perda dessa chave impede recuperar as DEKs protegidas por ela. As verificações utilizam apenas arquivos e contas sintéticos.

@@ -84,6 +84,18 @@ git push
 | 06 | [Reutilização de nonce](caderno/falhas/06-nonce-reuso/06-nonce-reuso.md) | AES-GCM com nonce repetido e reteste com nonces distintos. |
 | 07 | [Cookies e tokens](caderno/falhas/07-cookie-token-inseguro/07-cookie-token-inseguro.md) | Cookie por HTTP, atributos de proteção e tokens com/sem HMAC. |
 
+## Documentação de referência da Parte 1
+
+Os documentos técnicos das etapas principais também estão disponíveis nesta branch para consulta junto aos experimentos:
+
+- [Etapa 02 — CA raiz e intermediária](caderno/etapa02-ca.md)
+- [Etapa 03 — Certificados do servidor e do cliente](caderno/etapa03-certificados.md)
+- [Etapa 04 — Lista de certificados revogados (CRL)](caderno/etapa04-crl.md)
+- [Etapa 05 — Servidor HTTPS e mTLS](caderno/etapa05-servidor.md)
+- [Etapa 06 — Login com Argon2id](caderno/etapa06-login.md)
+- [Etapa 07 — Proteção de sessão com HMAC-SHA-256](caderno/etapa07-sessao.md)
+- [Etapa 08 — Proteção de dados em repouso](caderno/etapa08-dados-repouso.md)
+
 ## 5. Preparar o ambiente Python
 
 Requisitos: Git for Windows/Git Bash, Python, Docker Desktop para o teste `testssl.sh` e Wireshark com Npcap para a captura local.
