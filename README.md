@@ -2,8 +2,23 @@
 
 Parte 2 do projeto acadêmico de Engenharia da Computação — Grupo 1. Esta branch contém os sete experimentos, seus relatórios, scripts e evidências.
 
+**Integrantes:** Krystyan Douglas e Gabriel Siqueira  
+**Data:** 08/12/2026  
 **Branch:** `lab/falhas-controladas`
 **Repositório:** https://github.com/Sernenhum3/Projeto-Servidor-Web-Seguro
+
+## Sumário
+
+- [1. Acessar a Parte 2 neste computador](#1-acessar-a-parte-2-neste-computador)
+- [2. Acessar em outro computador](#2-acessar-em-outro-computador)
+- [3. Atualizar e registrar alterações](#3-atualizar-e-registrar-alterações)
+- [4. Índice das sete falhas](#4-índice-das-sete-falhas)
+- [5. Preparar o ambiente Python](#5-preparar-o-ambiente-python)
+- [6. Comandos dos scripts](#6-comandos-dos-scripts)
+- [7. Ferramentas auxiliares](#7-ferramentas-auxiliares)
+  - [Falha 4 — Teste TLS com testssl.sh](#falha-4--teste-tls-com-testsslsh)
+  - [Falha 7 — Wireshark](#falha-7--wireshark)
+- [8. Arquivos locais e segurança](#8-arquivos-locais-e-segurança)
 
 ## 1. Acessar a Parte 2 neste computador
 
@@ -84,18 +99,6 @@ git push
 | 06 | [Reutilização de nonce](caderno/falhas/06-nonce-reuso/06-nonce-reuso.md) | AES-GCM com nonce repetido e reteste com nonces distintos. |
 | 07 | [Cookies e tokens](caderno/falhas/07-cookie-token-inseguro/07-cookie-token-inseguro.md) | Cookie por HTTP, atributos de proteção e tokens com/sem HMAC. |
 
-## Documentação de referência da Parte 1
-
-Os documentos técnicos das etapas principais também estão disponíveis nesta branch para consulta junto aos experimentos:
-
-- [Etapa 02 — CA raiz e intermediária](caderno/etapa02-ca.md)
-- [Etapa 03 — Certificados do servidor e do cliente](caderno/etapa03-certificados.md)
-- [Etapa 04 — Lista de certificados revogados (CRL)](caderno/etapa04-crl.md)
-- [Etapa 05 — Servidor HTTPS e mTLS](caderno/etapa05-servidor.md)
-- [Etapa 06 — Login com Argon2id](caderno/etapa06-login.md)
-- [Etapa 07 — Proteção de sessão com HMAC-SHA-256](caderno/etapa07-sessao.md)
-- [Etapa 08 — Proteção de dados em repouso](caderno/etapa08-dados-repouso.md)
-
 ## 5. Preparar o ambiente Python
 
 Requisitos: Git for Windows/Git Bash, Python, Docker Desktop para o teste `testssl.sh` e Wireshark com Npcap para a captura local.
@@ -143,7 +146,7 @@ python caderno/falhas/07-cookie-token-inseguro/demonstrar_hmac.py
 python caderno/falhas/07-cookie-token-inseguro/servidor_cookie.py
 ```
 
-Acesse `http://127.0.0.1:8080`. Encerre com `Ctrl+C` no terminal do servidor. A evidência visual `caderno/falhas/07-cookie-token-inseguro/evidencia-cookie-http.png` está anexada ao relatório. O arquivo original de captura `.pcapng` não foi fornecido nesta atualização.
+Acesse `http://127.0.0.1:8080`. Encerre com `Ctrl+C` no terminal do servidor. A evidência visual `caderno/falhas/07-cookie-token-inseguro/evidencia-cookie-http.png` está anexada ao relatório.
 
 **Falha 7 — cookie protegido:**
 
@@ -159,7 +162,7 @@ Exemplo de teste do cookie HTTPS (com o servidor seguro em execução):
 curl --cacert ca/raiz/root-ca.crt --ssl-no-revoke --resolve portal.clinica-aurora.lab:8443:127.0.0.1 -c caderno/falhas/07-cookie-token-inseguro/cookies-teste.txt -i https://portal.clinica-aurora.lab:8443/
 ```
 
-O arquivo `cookies-teste.txt` é temporário e ignorado pelo Git. O aviso Schannel `missing close_notify` pode aparecer após a resposta; registre-o como observação de encerramento TLS, não como resultado do atributo Secure.
+A opção `--ssl-no-revoke` corresponde ao teste específico com Schannel e não comprova a verificação de revogação. O arquivo `cookies-teste.txt` é temporário e ignorado pelo Git. O aviso Schannel `missing close_notify` pode aparecer após a resposta; registre-o como observação de encerramento TLS, não como resultado do atributo Secure.
 
 ## 7. Ferramentas auxiliares
 
@@ -182,7 +185,7 @@ O certificado e a chave privada precisam pertencer ao mesmo par criptográfico. 
 # Criar a rede experimental, caso ainda não exista
 docker network inspect tls-falha04 >/dev/null 2>&1 || docker network create tls-falha04
 
-# Remover eventual execução anterior
+# Limpar o contêiner experimental, caso exista
 docker rm -f nginx-falha04 >/dev/null 2>&1 || true
 
 # Iniciar a configuração vulnerável
@@ -234,7 +237,7 @@ Para capturar o tráfego HTTP:
 tcp.port == 8080
 ```
 
-A captura original do Wireshark ainda precisa ser adicionada à pasta do experimento; não há imagem válida anexada nesta versão.
+A captura do Wireshark está disponível em [`evidencia-cookie-http.png`](caderno/falhas/07-cookie-token-inseguro/evidencia-cookie-http.png) e integra o relatório da Falha 07.
 
 ## 8. Arquivos locais e segurança
 
