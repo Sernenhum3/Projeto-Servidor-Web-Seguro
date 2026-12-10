@@ -48,7 +48,7 @@ Para concluir o cenário, será necessário emitir a intermediária experimental
 
 ### Cenário 4 — Ausência simultânea de pathLen e keyUsage
 
-<badge> Pendente de execução </badge>
+**Pendente de execução.**
 
 Este cenário também ainda precisa ser executado e validado. A configuração planejada mantém `CA:TRUE`, mas omite tanto `pathLen` quanto a extensão `keyUsage`. Não há resultado confirmado a registrar nesta versão.
 
