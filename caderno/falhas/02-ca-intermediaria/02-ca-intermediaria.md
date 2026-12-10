@@ -2,120 +2,118 @@
 
 ## 1. Hipótese
 
-Uma CA intermediária sem pathLen ou sem keyCertSign
-pode permitir uma hierarquia fora da política de segurança
-ou impedir a validação correta da cadeia.
+As extensões `basicConstraints` e `keyUsage` controlam, respectivamente, a profundidade permitida da hierarquia e as operações autorizadas para uma CA. Foram avaliados quatro cenários: ausência de `pathLen`, `keyUsage` contendo somente `cRLSign`, ausência completa de `keyUsage` e ausência simultânea de `pathLen` e `keyUsage`.
 
-## 2. Execução
+## 2. Ambiente experimental
 
-Foram realizados dois cenários experimentais,
-utilizando uma hierarquia de certificação separada
-das autoridades certificadoras originais do projeto.
+Os testes utilizaram uma hierarquia de certificação separada das autoridades certificadoras originais do projeto. A CA raiz experimental permaneceu com `pathLen:2`; os certificados de teste foram assinados com a chave privada experimental correspondente. Nenhuma configuração ou certificado da CA principal foi substituído.
 
-### Cenário A — Ausência de pathLen
+## 3. Cenários executados
 
-Foi criada uma CA intermediária com CA:TRUE,
-sem pathLen e com keyCertSign habilitado.
+### Cenário 1 — Intermediária sem pathLen
 
-A cadeia experimental utilizada foi:
+A intermediária foi emitida com `CA:TRUE`, sem `pathLen` e com `keyCertSign, cRLSign`. A cadeia com CA subordinada e certificado de servidor foi aceita.
 
-CA Raiz (pathLen:2)
--> CA Intermediária (sem pathLen)
--> CA Subordinada (pathLen:0)
--> Certificado de servidor.
+Ao substituir essa intermediária por uma versão com `pathLen:0`, a tentativa de validar a CA subordinada falhou:
 
-Resultado: OK.
-
-Em seguida, foi utilizada uma intermediária
-com pathLen:0 na mesma posição da cadeia.
-
-Resultado:
-
+```text
 error 25 at 2 depth lookup:
 path length constraint exceeded.
+```
 
-Conclusão: a restrição pathLen:0 impediu
-a utilização de outra CA subordinada abaixo
-da intermediária.
+Conclusão: sem `pathLen`, a intermediária não impõe um limite próprio de profundidade. Com `pathLen:0`, não é permitida uma CA subordinada abaixo dela. O limite `pathLen:2` da raiz continua sendo aplicado.
 
-A CA raiz também possui seu próprio limite
-pathLen:2, que continua sendo aplicado.
+### Cenário 2 — keyUsage contendo somente cRLSign
 
-### Cenário B — Ausência de keyCertSign
+Foi emitido um certificado intermediário com `CA:TRUE`, `pathLen:1` e `keyUsage` contendo somente `cRLSign`, sem `keyCertSign`.
 
-Foi emitido um certificado de CA intermediária
-com as seguintes características:
+Resultado registrado:
 
-- CA:TRUE.
-- pathLen:1.
-- keyUsage: somente cRLSign.
-- Ausência de keyCertSign.
-
-Resultado:
-
+```text
 error 32 at 2 depth lookup:
 key usage does not include certificate signing.
+```
 
-Também foram apresentados erros de certificado
-de CA inválido e finalidade inadequada.
+Conclusão: a extensão está presente, mas não autoriza a assinatura de certificados. A validação rejeitou a cadeia.
 
-Conclusão: a intermediária não possui autorização
-para assinar certificados.
+### Cenário 3 — Ausência completa da extensão keyUsage
 
-## 3. Evidências e comparação entre clientes
+Foi emitida uma intermediária com `CA:TRUE` e `pathLen:0`, sem incluir a extensão `keyUsage`. A inspeção com OpenSSL mostrou `Basic Constraints`, sem apresentar `Key Usage`.
 
-Os testes foram realizados com certificados
-de uma hierarquia experimental, sem alterar
-as autoridades certificadoras originais do projeto.
+A validação direta da intermediária pela raiz retornou:
 
-### OpenSSL
+```text
+intermediaria-sem-keyusage.crt: OK
+```
 
-- Intermediária sem pathLen: cadeia aceita (OK).
-- Intermediária com pathLen:0 e CA subordinada:
-  erro 25 — path length constraint exceeded.
+Foi criada e validada a CSR do servidor. A intermediária, cuja chave privada correspondente foi reutilizada, assinou o certificado final `servidor-emitido-sem-keyusage.crt`. A validação da cadeia completa retornou:
 
-### Windows Schannel — curl
+```text
+servidor-emitido-sem-keyusage.crt: OK
+```
 
-- Intermediária sem pathLen: HTTP 200 OK.
-- Intermediária com pathLen:0 e CA subordinada:
-  curl 60, Schannel error 0x00000400.
+Conclusão: neste ensaio, a ausência da extensão `keyUsage` não impediu a validação da cadeia nem a emissão/validação do certificado final. Isso difere do cenário 2, em que a extensão existe, mas restringe o uso a `cRLSign`.
 
-Conclusão: os dois clientes apresentaram
-comportamentos compatíveis com a restrição
-de profundidade, utilizando mensagens diferentes.
+### Cenário 4 — Ausência simultânea de pathLen e keyUsage
 
-## 4. Correção
+Foi emitida uma nova versão do certificado da intermediária com `CA:TRUE`, sem `pathLen` e sem a extensão `keyUsage`. A inspeção confirmou que somente `Basic Constraints` estava presente entre essas duas extensões. A validação direta pela raiz retornou:
 
-Foi utilizada uma CA intermediária corrigida,
-com as seguintes extensões:
+```text
+intermediaria-sem-pathlen-sem-keyusage.crt: OK
+```
 
-- CA:TRUE.
-- pathLen:0.
-- keyCertSign.
-- cRLSign.
+Para testar a cadeia completa, foi montado o arquivo `cadeia-teste4-intermediarias.pem` com o certificado da CA subordinada e a nova versão do certificado intermediário. A CA subordinada e a nova versão da intermediária utilizam a mesma chave pública/identidade intermediária experimental; por isso foi possível verificar a assinatura da subordinada com a nova versão do certificado que contém as extensões ausentes.
 
-A intermediária corrigida foi utilizada para
-emitir diretamente um certificado de servidor.
+Comando de validação executado:
 
-## 5. Reteste
-
-Certificado utilizado: servidor-controle.crt
+```bash
+openssl verify -verbose -show_chain \
+  -CAfile "$DIR/root-teste.crt" \
+  -untrusted "$DIR/cadeia-teste4-intermediarias.pem" \
+  "$DIR/servidor-subordinado.crt"
+```
 
 Resultado:
 
-servidor-controle.crt: OK
+```text
+servidor-subordinado.crt: OK
+Chain:
+depth=0: portal.falha-lab.test (untrusted)
+depth=1: CA Subordinada Experimental (untrusted)
+depth=2: CA Intermediaria Sem pathLen - Teste (untrusted)
+depth=3: CA Raiz Experimental
+```
 
-Conclusão: a cadeia corrigida foi aceita pelo OpenSSL.
+Conclusão: o OpenSSL aceitou a cadeia com a intermediária sem `pathLen` e sem `keyUsage`. A cadeia foi montada com a CA subordinada previamente emitida pela mesma chave experimental, usando a nova versão do certificado da intermediária durante a validação.
+
+## 4. Comparação dos quatro cenários
+
+| Cenário | Extensões da intermediária | Resultado observado |
+|---|---|---|
+| 1. Sem pathLen | `CA:TRUE`; `keyCertSign, cRLSign` | Cadeia com subordinada aceita; com `pathLen:0`, erro 25. |
+| 2. keyUsage somente cRLSign | `CA:TRUE`; `pathLen:1`; `cRLSign` | Erro 32: sem autorização para assinar certificados. |
+| 3. Sem keyUsage | `CA:TRUE`; `pathLen:0` | Intermediária e cadeia do servidor aceitas (`OK`). |
+| 4. Sem pathLen e sem keyUsage | `CA:TRUE` | Intermediária e cadeia com CA subordinada aceitas (`OK`). |
+
+## 5. Correção e reteste de controle
+
+A configuração correta da intermediária do projeto mantém:
+
+- `CA:TRUE`;
+- `pathLen:0`;
+- `keyCertSign`;
+- `cRLSign`.
+
+O certificado de controle `servidor-controle.crt`, emitido pela intermediária corrigida, foi validado:
+
+```text
+servidor-controle.crt: OK
+```
+
+A configuração corrigida limita a intermediária à emissão de certificados finais e mantém as permissões necessárias para assinar certificados e listas de revogação.
 
 ## 6. Conclusão geral
 
-Os dois cenários inadequados foram reproduzidos:
+Os quatro cenários foram avaliados. A ausência de `pathLen` permitiu uma cadeia com CA subordinada; `keyUsage` contendo somente `cRLSign` impediu a validação da assinatura de certificados; a ausência completa de `keyUsage` não impediu as validações realizadas; e a ausência simultânea de `pathLen` e `keyUsage` também resultou em cadeia aceita pelo OpenSSL.
 
-- Ausência de pathLen: a intermediária não impôs
-  seu próprio limite de profundidade.
-- Ausência de keyCertSign: a intermediária não
-  conseguiu assinar certificados validamente.
-
-Após a correção das extensões da CA intermediária,
-o certificado de servidor de controle foi aceito
-na verificação realizada pelo OpenSSL.
+O experimento demonstra que ausência de uma extensão não equivale à presença de uma extensão restritiva. Para a CA intermediária do servidor estável, foram mantidos `pathLen:0`, `keyCertSign` e `cRLSign`.
