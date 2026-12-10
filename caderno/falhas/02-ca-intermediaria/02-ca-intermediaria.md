@@ -40,23 +40,76 @@ Conclusão: a extensão está presente, mas não autoriza a assinatura de certif
 
 ### Cenário 3 — Ausência completa da extensão keyUsage
 
-**Pendente de execução.**
+O certificado foi inspecionado com:
 
-Este cenário ainda precisa ser executado e validado no ambiente experimental. A configuração planejada remove a extensão `keyUsage` por completo, mantendo `CA:TRUE` e `pathLen:0`. Não há resultado confirmado a registrar nesta versão.
+```text
+X509v3 Basic Constraints: critical
+    CA:TRUE, pathlen:0
+```
 
-Para concluir o cenário, será necessário emitir a intermediária experimental com essa extensão ausente, inspecionar o certificado com `openssl x509 -text` e validar a cadeia do certificado final. O resultado só será registrado após a execução e conferência dos comandos.
+A inspeção não apresentou a extensão `X509v3 Key Usage`, confirmando sua ausência completa.
+
+A validação da cadeia do certificado final foi executada com:
+
+```bash
+openssl verify -verbose -show_chain \
+  -CAfile "$DIR/root-teste.crt" \
+  -untrusted "$DIR/intermediaria-sem-keyusage.crt" \
+  "$DIR/servidor-emitido-sem-keyusage.crt"
+```
+
+Resultado:
+
+```text
+servidor-emitido-sem-keyusage.crt: OK
+Chain:
+depth=0: portal.falha-lab.test (untrusted)
+depth=1: CA Intermediaria Sem pathLen - Teste (untrusted)
+depth=2: CA Raiz Experimental
+```
+
+Conclusão: neste ensaio, a ausência da extensão `keyUsage` não impediu a validação da cadeia pelo OpenSSL. Isso difere do cenário 2, em que a extensão existe, mas restringe o uso a `cRLSign`.
 
 ### Cenário 4 — Ausência simultânea de pathLen e keyUsage
 
-**Pendente de execução.**
+O certificado foi inspecionado com:
 
-Este cenário também ainda precisa ser executado e validado. A configuração planejada mantém `CA:TRUE`, mas omite tanto `pathLen` quanto a extensão `keyUsage`. Não há resultado confirmado a registrar nesta versão.
+```text
+X509v3 Basic Constraints: critical
+    CA:TRUE
+```
 
-A validação deverá demonstrar a cadeia com uma CA subordinada e um certificado final, usando a versão da intermediária emitida com ambas as restrições ausentes. O resultado será documentado somente após a execução e conferência do OpenSSL.
+A inspeção não apresentou `pathlen` em `Basic Constraints` nem a extensão `X509v3 Key Usage`.
+
+Para validar a cadeia completa, foi criado um pacote temporário com o certificado da CA subordinada e a versão da intermediária sem as duas restrições. A cadeia foi verificada com:
+
+```bash
+cat "$DIR/subordinada-sem-pathlen.crt" \
+    "$DIR/intermediaria-sem-pathlen-sem-keyusage.crt" \
+    > "$DIR/cadeia-teste4-intermediarias.pem"
+
+openssl verify -verbose -show_chain \
+  -CAfile "$DIR/root-teste.crt" \
+  -untrusted "$DIR/cadeia-teste4-intermediarias.pem" \
+  "$DIR/servidor-subordinado.crt"
+```
+
+Resultado:
+
+```text
+servidor-subordinado.crt: OK
+Chain:
+depth=0: portal.falha-lab.test (untrusted)
+depth=1: CA Subordinada Experimental (untrusted)
+depth=2: CA Intermediaria Sem pathLen - Teste (untrusted)
+depth=3: CA Raiz Experimental
+```
+
+Conclusão: o OpenSSL aceitou a cadeia com a intermediária sem `pathLen` e sem `keyUsage`. A CA subordinada foi emitida usando a mesma chave pública experimental; por isso, sua assinatura pôde ser verificada com a versão do certificado da intermediária que contém as duas restrições ausentes.
 
 ## 4. Comandos para repetir as validações
 
-Execute a partir da raiz do repositório, no Git Bash. Os arquivos `.pem` abaixo são apenas pacotes temporários de certificados públicos; podem ser recriados com `cat` e não precisam ser versionados.
+Execute a partir da raiz do repositório, no Git Bash. Os arquivos `.pem` abaixo são pacotes temporários de certificados públicos; podem ser recriados com `cat` e não precisam ser versionados.
 
 ```bash
 DIR="caderno/falhas/02-ca-intermediaria"
@@ -81,17 +134,16 @@ cat "$DIR/subordinada-sem-pathlen.crt" "$DIR/intermediaria-sem-pathlen-sem-keyus
 openssl verify -verbose -show_chain -CAfile "$DIR/root-teste.crt" -untrusted "$DIR/cadeia-teste4-intermediarias.pem" "$DIR/servidor-subordinado.crt"
 ```
 
-Os resultados esperados são: aceitação no primeiro teste, erro 25 no segundo, erro 32 no terceiro e aceitação nos cenários 3 e 4. O OpenSSL pode apresentar linhas adicionais de diagnóstico, mas os códigos e resultados de validação devem corresponder aos registros acima.
+Os resultados observados foram: aceitação no primeiro teste, erro 25 no teste com `pathLen:0`, erro 32 no cenário com `keyUsage` somente `cRLSign`, e aceitação nos cenários 3 e 4. O OpenSSL pode apresentar linhas adicionais de diagnóstico; os resultados principais devem corresponder aos registros acima.
 
-## 5. Situação dos quatro cenários
+## 5. Comparação dos quatro cenários
 
-| Cenário | Configuração avaliada | Situação |
+| Cenário | Configuração avaliada | Resultado observado |
 |---|---|---|
-| 1. Sem pathLen | `CA:TRUE`; `keyCertSign, cRLSign` | Executado: cadeia com subordinada aceita; com `pathLen:0`, erro 25. |
-| 2. keyUsage somente cRLSign | `CA:TRUE`; `pathLen:1`; `cRLSign` | Executado: erro 32, sem autorização para assinar certificados. |
-| 3. Sem keyUsage | `CA:TRUE`; `pathLen:0` | Pendente de execução e validação. |
-| 4. Sem pathLen e sem keyUsage | `CA:TRUE` | Pendente de execução e validação. |
-
+| 1. Sem pathLen | `CA:TRUE`; `keyCertSign, cRLSign` | Cadeia com subordinada aceita; com `pathLen:0`, erro 25. |
+| 2. keyUsage somente cRLSign | `CA:TRUE`; `pathLen:1`; `cRLSign` | Erro 32: sem autorização para assinar certificados. |
+| 3. Sem keyUsage | `CA:TRUE`; `pathLen:0` | Cadeia do certificado final aceita (`OK`). |
+| 4. Sem pathLen e sem keyUsage | `CA:TRUE` | Cadeia com CA subordinada aceita (`OK`). |
 
 ## 6. Correção e reteste de controle
 
@@ -110,10 +162,8 @@ servidor-controle.crt: OK
 
 A configuração corrigida limita a intermediária à emissão de certificados finais e mantém as permissões necessárias para assinar certificados e listas de revogação.
 
-## 7. Conclusão parcial
+## 7. Conclusão geral
 
-Até esta atualização, foram confirmados dois cenários: a ausência de `pathLen` permitiu uma cadeia com CA subordinada, enquanto `keyUsage` contendo somente `cRLSign` impediu a validação da assinatura de certificados.
+Os quatro cenários foram executados e validados. A ausência de `pathLen` permitiu uma cadeia com CA subordinada; `keyUsage` contendo somente `cRLSign` impediu a validação da assinatura de certificados; a ausência completa de `keyUsage` não impediu a validação da cadeia; e a ausência simultânea de `pathLen` e `keyUsage` também resultou em cadeia aceita pelo OpenSSL.
 
-Os cenários de ausência completa de `keyUsage` e de ausência simultânea de `pathLen` e `keyUsage` permanecem pendentes. A conclusão geral do experimento será atualizada após a execução desses dois testes.
-
-Para a CA intermediária do servidor estável, devem permanecer `pathLen:0`, `keyCertSign` e `cRLSign`.
+O experimento demonstra que a ausência de uma extensão não equivale à presença de uma extensão restritiva. Para a CA intermediária do servidor estável, foram mantidos `pathLen:0`, `keyCertSign` e `cRLSign`.
