@@ -2,74 +2,60 @@
 
 ## 1. Hipótese
 
-O armazenamento de senhas utilizando MD5 ou SHA-256
-sem salt permite verificações muito rápidas.
-
-O Argon2id aumenta o custo computacional de cada
-verificação, dificultando tentativas de adivinhação.
+O armazenamento de senhas com MD5 ou SHA-256 sem salt permite verificações muito rápidas. O Argon2id é uma função própria para derivação de senhas, com custo de memória e processamento configurável, tornando cada verificação mais onerosa.
 
 ## 2. Objetivo
 
-Comparar MD5, SHA-256 sem salt e Argon2id
-utilizando uma base de dados totalmente sintética.
+Comparar o custo de verificação de MD5, SHA-256 sem salt e Argon2id utilizando exclusivamente uma base de dados sintética, sem dados de usuários reais.
 
-## 3. Execução
+## 3. Preparação da base e parâmetros
 
-Foi criada uma base fictícia contendo os hashes
-gerados pelos três algoritmos.
+O arquivo `gerar_base.py` cria um usuário fictício e gera os três hashes. Na primeira versão do experimento, foi utilizado `PasswordHasher()` sem parâmetros explícitos, que aplicou os valores padrão da biblioteca: memória de 64 MiB, três iterações e paralelismo 4.
 
-Um script em Python realizou quatro verificações
-para cada algoritmo e mediu o tempo de execução
-e a quantidade de verificações por segundo.
+Para tornar o ensaio compatível com a configuração selecionada para a versão estável do servidor, o gerador foi corrigido para utilizar explicitamente:
 
-## 4. Evidências
+| Parâmetro Argon2id | Valor |
+|---|---:|
+| Memória (`memory_cost`) | 65.536 KiB (64 MiB) |
+| Iterações (`time_cost`) | 8 |
+| Paralelismo | 2 |
+| Comprimento do hash | 32 bytes |
+| Salt | 16 bytes |
+| Tipo | Argon2id |
 
-Resultados da primeira execução:
+A base sintética foi regenerada. O parâmetro incorporado ao hash foi conferido e apresentou `m=65536,t=8,p=2`.
 
-| Algoritmo | Tempo | Tentativas por segundo |
-|-----------|-------|------------------------|
-| MD5 | 0,000038 s | 105263,16 |
-| SHA-256 sem salt | 0,000030 s | 132013,21 |
-| Argon2id | 0,231049 s | 17,31 |
+## 4. Metodologia de medição
 
-Os três algoritmos encontraram o candidato
-correto na quarta tentativa.
+A primeira versão do comparador realizava somente quatro verificações por algoritmo em uma única execução. Como MD5 e SHA-256 são muito rápidos, os intervalos medidos eram extremamente curtos e sensíveis às variações do ambiente. Por isso, as duas primeiras execuções apresentaram resultados bastante diferentes e foram tratadas como medições preliminares, não como resultado final.
 
-## 5. Correção
+O comparador foi revisado para realizar 20 amostras por algoritmo. Cada amostra executa o conjunto fixo de quatro candidatos fictícios repetidamente até atingir pelo menos 0,25 segundo. A taxa é calculada dividindo o total de verificações realizadas pela duração efetiva da amostra. Para cada algoritmo, o resultado representativo é a mediana das 20 taxas.
 
-A correção consiste em substituir o armazenamento
-baseado em MD5 e SHA-256 simples pelo Argon2id.
+Foi realizado um aquecimento inicial antes das amostras. Os resultados individuais são preservados em `medicoes_repetidas.csv`, com 60 linhas de dados (20 por algoritmo), além do cabeçalho. Como uma amostra termina somente após concluir uma passagem do conjunto de candidatos, sua duração efetiva pode ultrapassar 0,25 segundo, especialmente no Argon2id.
 
-O Argon2id utiliza salt e custo computacional
-configurável para dificultar verificações em escala.
+## 5. Resultados
 
-## 6. Reteste
+Medianas obtidas nas 20 amostras, no ambiente experimental utilizado:
 
-Foi realizada uma nova execução do comparador.
+| Algoritmo | Mediana (tentativas/s) |
+|---|---:|
+| MD5 | 1.345.779,97 |
+| SHA-256 sem salt | 1.485.951,67 |
+| Argon2id (64 MiB, t=8, p=2) | 5,97 |
 
-Resultados observados:
+Os valores antigos — MD5: 105.263,16 e 2.058,14; SHA-256: 132.013,21 e 84.033,59; Argon2id: 17,31 e 16,60 tentativas/s — pertencem às duas execuções preliminares com o comparador de quatro verificações e à configuração padrão anterior do Argon2id. Eles não devem ser misturados às medianas finais, pois a configuração e a metodologia foram alteradas.
 
-- MD5: 2058,14 tentativas por segundo.
-- SHA-256 sem salt: 84033,59 tentativas por segundo.
-- Argon2id: 16,60 tentativas por segundo.
+Os resultados finais mostram que MD5 e SHA-256 sem salt permitem um número muito maior de verificações por segundo do que o Argon2id configurado com os parâmetros escolhidos para o servidor estável. As taxas são específicas do computador e das condições deste ensaio, não valores universais dos algoritmos.
 
-Também foram realizadas verificações específicas
-com Argon2id:
+## 6. Reteste funcional
 
-- Senha correta aceita: True.
-- Senha incorreta rejeitada: True.
+Após a regeneração da base com os parâmetros corrigidos, o comparador também executou verificações funcionais do Argon2id:
 
-## 7. Análise e conclusão
+- Senha correta aceita: `True`.
+- Senha incorreta rejeitada: `True`.
 
-MD5 e SHA-256 sem salt apresentaram verificações
-mais rápidas que Argon2id.
+## 7. Conclusão
 
-Os tempos variaram entre as execuções, pois foram
-realizadas poucas verificações e as medições são
-muito curtas.
+O experimento evidenciou a diferença de custo entre hashes rápidos, como MD5 e SHA-256 sem salt, e uma função apropriada para armazenamento de senhas, como Argon2id. A configuração de Argon2id foi alinhada à versão estável do servidor: 64 MiB de memória, oito iterações e paralelismo 2.
 
-O experimento demonstrou a importância de utilizar
-um algoritmo próprio para armazenamento de senhas.
-
-O Argon2id foi validado com uma senha correta
-e outra incorreta.
+A repetição de 20 amostras e o uso da mediana reduzem a dependência de uma única medição curta. A base permanece exclusivamente sintética, e o CSV preserva as medições individuais para conferência e reprodução do resultado.
