@@ -1,126 +1,85 @@
 # Falha 07 — Cookies e tokens desprotegidos
 
+**Grupo:** 01 — Clínica Aurora  
+**Integrantes:** Krystyan Douglas e Gabriel Siqueira  
+**Data:** 07/12/2026
+
 ## 1. Hipótese
 
-Cookies sem o atributo Secure podem ser transmitidos por conexões HTTP sem criptografia.
+Avaliamos a exposição de cookies em HTTP e a integridade de tokens de autenticação. Nossa hipótese é que cookies sem `Secure` possam trafegar em texto legível por HTTP, que `HttpOnly` restrinja a leitura direta por JavaScript e que um token sem HMAC não detecte alterações em seu conteúdo.
 
-A ausência de HttpOnly permite que scripts executados na página acessem o cookie.
+## 2. Ambiente e execução
 
-Tokens sem HMAC não possuem mecanismo de verificação de integridade, permitindo alterações não detectadas.
+Utilizamos servidores Python vinculados exclusivamente à interface de loopback e dados fictícios. O script [`servidor_cookie.py`](servidor_cookie.py) disponibiliza HTTP em `127.0.0.1:8080` e emite um cookie sem `Secure` e `HttpOnly`. Capturamos o tráfego local com Wireshark. O script [`demonstrar_hmac.py`](demonstrar_hmac.py) compara tokens com e sem HMAC-SHA-256.
 
-## 2. Objetivo
-
-Demonstrar a exposição de cookies em uma comunicação HTTP e comparar o comportamento de tokens com e sem autenticação HMAC.
-
-## 3. Execução
-
-Foi criado um servidor HTTP local em Python, utilizando dados fictícios.
-
-O servidor foi executado em 127.0.0.1:8080 e enviou um cookie sem os atributos Secure e HttpOnly.
-
-A comunicação foi capturada utilizando o Wireshark, por meio da interface de loopback.
-
-Também foi desenvolvido um script em Python para comparar tokens sem HMAC e tokens protegidos por HMAC-SHA256.
-
-## 4. Evidências e resultados
-
-### Cookies
-
-Na captura realizada pelo Wireshark, foi identificado o seguinte cabeçalho:
-
-```text
-Cookie: lab_session=usuario-ficticio
+```bash
+python caderno/falhas/07-cookie-token-inseguro/servidor_cookie.py
 ```
 
-O cookie foi transmitido em texto legível durante a comunicação HTTP.
+Acessamos `http://127.0.0.1:8080` e a rota `/verificar`. Na interface de loopback do Wireshark, utilizamos o filtro:
 
-Resultado: a captura de tela anexada abaixo mostra o fluxo TCP acompanhado no Wireshark. A requisição `GET /verificar HTTP/1.1` contém o cabeçalho `Cookie: lab_session=usuario-ficticio`, e a resposta `HTTP/1.0 200 OK` confirma que o servidor recebeu o cookie.
+```text
+tcp.port == 8080
+```
 
-![Captura do Wireshark mostrando o cookie fictício na requisição HTTP](evidencia-cookie-http.png)
+Para a demonstração de integridade:
 
-A imagem é a evidência visual da análise. O arquivo original de captura `.pcapng` não foi fornecido nesta atualização.
+```bash
+python caderno/falhas/07-cookie-token-inseguro/demonstrar_hmac.py
+```
 
-### Tokens
+## 3. Evidências e resultados
 
-Foram realizados dois testes utilizando dados fictícios.
+### Cookies em HTTP
 
-**Token sem HMAC:**
-- Perfil original: visitante.
-- Perfil alterado: administrador.
-- Resultado: token alterado aceito pelo verificador experimental.
+A captura apresenta `GET /verificar HTTP/1.1`, o cabeçalho `Cookie: lab_session=usuario-ficticio` e a resposta `HTTP/1.0 200 OK`. O cookie fictício foi recebido em texto legível.
 
-**Token com HMAC:**
-- Conteúdo alterado mantendo a assinatura original.
-- Resultado: token rejeitado.
-- Motivo: assinatura HMAC inválida.
-
-## 5. Correção
-
-### Proteção dos cookies
-
-A correção consiste em:
-
-- Utilizar HTTPS para a comunicação.
-- Configurar o atributo Secure.
-- Configurar o atributo HttpOnly.
-- Utilizar SameSite para reduzir riscos de requisições entre sites.
-
-### Proteção dos tokens
-
-Utilizar HMAC-SHA256 para autenticar o conteúdo dos tokens e verificar sua integridade antes de aceitá-los.
-
-## 6. Reteste
-
-### Cookies
-
-Foi criado um segundo servidor experimental,
-utilizando HTTPS e os atributos de proteção.
-
-Configuração do cookie:
-
-- Secure.
-- HttpOnly.
-- SameSite=Lax.
-
-O cabeçalho Set-Cookie confirmou os três atributos.
-
-O arquivo de cookies do curl registrou o atributo
-HttpOnly e a indicação Secure.
-
-Teste por HTTP:
-
-Resultado: nenhum cookie recebido.
-
-Conclusão: o atributo Secure impediu o envio
-do cookie pela comunicação HTTP.
-
-Teste por HTTPS:
-
-Resultado: lab_session=usuario-ficticio recebido.
-
-Conclusão: o cookie foi enviado normalmente
-pela comunicação HTTPS.
-
-Observação: o curl apresentou o aviso
-missing close_notify após receber a resposta HTTP.
-O encerramento TLS não foi realizado de maneira limpa,
-mas a resposta HTTP e o cookie foram recebidos.
+![Captura do Wireshark demonstrando o cookie fictício em HTTP](evidencia-cookie-http.png)
 
 ### Tokens
 
-O script foi executado novamente com os seguintes resultados:
+No verificador experimental sem HMAC, alteramos o perfil fictício de visitante para administrador, e o conteúdo foi aceito. No cenário protegido, modificamos o conteúdo e mantivemos o HMAC original. A comparação com `hmac.compare_digest` identificou a assinatura inválida e rejeitou o token. O teste é restrito ao verificador didático, não ao sistema real de autorização do Flask.
 
-- Token sem HMAC alterado: aceito pelo verificador experimental.
-- Token com HMAC alterado: rejeitado.
-- Motivo: assinatura HMAC inválida.
+## 4. Correção
 
-O teste confirmou a detecção de alterações
-no conteúdo do token protegido por HMAC.
+Utilizamos [`servidor_cookie_seguro.py`](servidor_cookie_seguro.py), que disponibiliza HTTP em `127.0.0.1:8081` e HTTPS em `127.0.0.1:8443`. O servidor HTTPS utiliza os certificados locais do laboratório e TLS 1.3 como versão mínima, emitindo o cabeçalho:
 
-## 7. Conclusão
+```text
+Set-Cookie: lab_session=usuario-ficticio; Path=/; Secure; HttpOnly; SameSite=Lax
+```
 
-O experimento demonstrou a exposição de cookies em uma comunicação HTTP e a ausência de verificação de integridade em tokens sem HMAC.
+O atributo `Secure` restringe o transporte do cookie, `HttpOnly` restringe sua leitura direta por JavaScript e `SameSite=Lax` limita determinados envios entre sites. O HMAC-SHA-256 autentica o conteúdo dos tokens com uma chave secreta.
 
-Foram identificadas medidas de correção para os dois problemas.
+## 5. Comandos e resultados do reteste
 
-O reteste confirmou que o cookie protegido não foi enviado por HTTP e foi recebido por HTTPS. Os atributos Secure, HttpOnly e SameSite=Lax foram identificados no cabeçalho Set-Cookie. O teste de integridade dos tokens também confirmou a rejeição de conteúdo alterado quando protegido por HMAC.
+```bash
+python caderno/falhas/07-cookie-token-inseguro/servidor_cookie_seguro.py
+```
+
+Com o servidor em execução, o teste de recepção do cookie HTTPS utilizou:
+
+```bash
+curl --cacert ca/raiz/root-ca.crt --ssl-no-revoke \
+  --resolve portal.clinica-aurora.lab:8443:127.0.0.1 \
+  -c caderno/falhas/07-cookie-token-inseguro/cookies-teste.txt \
+  -i https://portal.clinica-aurora.lab:8443/
+```
+
+A opção `--ssl-no-revoke` pertence a esse teste específico com Schannel e não constitui evidência de validação de revogação. Os testes normais do servidor estável mantêm a validação configurada. O aviso `missing close_notify` ocorreu após o recebimento da resposta HTTP e diz respeito ao encerramento TLS.
+
+| Verificação | Resultado registrado |
+|---|---|
+| Cabeçalho Set-Cookie | Secure, HttpOnly e SameSite=Lax presentes |
+| Arquivo de cookies do curl | Indicações Secure e HttpOnly presentes |
+| Teste HTTP | Nenhum cookie recebido |
+| Teste HTTPS | Cookie fictício recebido |
+| Token sem HMAC alterado | Aceito pelo verificador experimental |
+| Token com HMAC alterado | Rejeitado por assinatura inválida |
+
+### Verificação isolada dos atributos
+
+A comparação registrada utiliza endereços HTTP e HTTPS distintos. Para isolar o efeito de `Secure`, o procedimento de reprodução deve manter o mesmo hostname e o mesmo arquivo de cookies, variando apenas o protocolo e a porta dos serviços locais. O servidor protegido inclui uma página que consulta `document.cookie`; a ausência do cookie HttpOnly nessa leitura é o resultado esperado, ainda sem evidência de execução registrada. Esses controles complementam o cabeçalho observado e não devem ser confundidos com resultados já medidos.
+
+## 6. Conclusão
+
+Confirmamos a exposição do cookie fictício em HTTP e a rejeição de tokens adulterados quando protegidos por HMAC. Observamos os atributos de segurança na resposta HTTPS. Mantivemos HTTPS, Secure, HttpOnly, SameSite e HMAC-SHA-256 na aplicação estável, reconhecendo que a comprovação isolada dos atributos Secure e HttpOnly requer os controles de teste descritos.

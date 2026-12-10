@@ -1,75 +1,60 @@
 # Falha 06 — Reutilização de nonce em AEAD
 
+**Grupo:** 01 — Clínica Aurora  
+**Integrantes:** Krystyan Douglas e Gabriel Siqueira  
+**Data:** 07/12/2026
+
 ## 1. Hipótese
 
-A reutilização do mesmo nonce com a mesma chave
-em AES-GCM compromete a segurança da criptografia.
+Avaliamos a reutilização de um nonce com a mesma chave em AES-GCM. Nossa hipótese é que os textos cifrados revelem uma relação XOR entre as mensagens originais quando a mesma sequência de cifragem for reutilizada.
 
-## 2. Objetivo
+## 2. Ambiente e execução
 
-Demonstrar experimentalmente a relação entre
-os textos originais e os dados criptografados
-quando ocorre reutilização de nonce.
+Utilizamos o script [`demonstrar_nonce.py`](demonstrar_nonce.py), Python e a classe `AESGCM` da biblioteca `cryptography`. O experimento utiliza AES-128-GCM, chave temporária aleatória, mensagens fictícias de mesmo tamanho, nonce de 12 bytes e tag de 16 bytes. Mantivemos a aplicação estável com AES-256-GCM e chaves de dados individuais.
 
-## 3. Execução
+No primeiro cenário ciframos as duas mensagens com a mesma chave e nonce. Separamos os últimos 16 bytes de cada resultado, correspondentes à tag, e calculamos o XOR apenas sobre os textos cifrados.
 
-Foi desenvolvido um script em Python utilizando AES-GCM.
+## 3. Comando de execução
 
-Foram utilizadas duas mensagens fictícias,
-uma chave gerada localmente e o mesmo nonce
-nas duas operações de criptografia.
+```bash
+python caderno/falhas/06-nonce-reuso/demonstrar_nonce.py
+```
 
-## 4. Evidências
+O script executa o cenário vulnerável e o reteste corrigido em uma única execução.
 
-Resultado do XOR das mensagens originais:
+## 4. Evidências e resultados
 
+```text
+XOR das mensagens originais:
 00000000000000000000000000000003
 
-Resultado do XOR dos textos cifrados:
-
+XOR dos textos cifrados:
 00000000000000000000000000000003
 
-Comparação dos resultados:
-
+Os resultados são iguais?
 True
+```
 
-O experimento demonstrou que a reutilização
-do nonce permite estabelecer uma relação entre
-as mensagens originais e os textos cifrados.
+O resultado ocorre porque a mesma chave e nonce produzem a mesma sequência de cifragem no modo contador. Para os textos cifrados, sem as tags, temos:
 
-## 5. Correção
+- `C1 = P1 XOR S`
+- `C2 = P2 XOR S`
+- `C1 XOR C2 = P1 XOR P2`, pois `S XOR S = 0`.
 
-A correção consiste em utilizar um nonce exclusivo
-para cada operação de criptografia realizada
-com a mesma chave.
+A reutilização compromete a confidencialidade e também pode comprometer as garantias de autenticação do GCM.
 
-No experimento corrigido, foram utilizados
-nonces diferentes para as duas mensagens.
+## 5. Correção e reteste
 
-## 6. Reteste
+Utilizamos dois nonces distintos para as duas operações com a mesma chave. Os valores fixos distintos do script servem apenas para a demonstração didática. No servidor estável utilizamos nonces aleatórios e uma DEK por arquivo.
 
-Após a alteração, o script foi executado novamente.
+Resultado registrado:
 
-Resultados:
+```text
+Nonces diferentes: True
+XOR dos textos cifrados igual ao XOR original: False
+Mensagens recuperadas corretamente: True
+```
 
-- Nonces diferentes: True.
-- XOR dos textos cifrados igual ao XOR original: False.
-- Mensagens recuperadas corretamente: True.
+## 6. Conclusão
 
-As duas mensagens foram descriptografadas
-e validadas com sucesso.
-
-## 7. Análise e conclusão
-
-A primeira execução demonstrou o problema
-causado pela reutilização de nonce em AES-GCM.
-
-Após a correção, foram utilizados nonces diferentes
-para cada operação.
-
-O reteste confirmou a recuperação das mensagens
-e não apresentou a mesma relação XOR observada
-na situação de reutilização.
-
-Conclui-se que cada operação AES-GCM deve utilizar
-um nonce único para a mesma chave.
+Confirmamos a relação XOR no cenário de reutilização e sua ausência no reteste. A recuperação dos dados permaneceu funcional com nonces distintos. Mantivemos a regra de não reutilizar o mesmo par chave-nonce em AES-GCM.

@@ -1,83 +1,90 @@
 # Falha 04 — Protocolos TLS antigos e cifras fracas
 
+**Grupo:** 01 — Clínica Aurora  
+**Integrantes:** Krystyan Douglas e Gabriel Siqueira  
+**Data:** 07/12/2026
+
 ## 1. Hipótese
 
-A habilitação de TLS 1.0, TLS 1.1 e cifras CBC permite conexões com configurações criptográficas obsoletas.
+Avaliamos a oferta de protocolos TLS legados e suítes CBC. Nossa hipótese é que uma configuração permissiva aceite TLS 1.0, 1.1 e 1.2, além de TLS 1.3, e que a configuração da Ficha 01 volte a recusar todas as versões anteriores ao TLS 1.3 e as cifras CBC.
 
-## 2. Execução
+## 2. Ambiente e execução
 
-Foi criado um Nginx experimental isolado, utilizando uma configuração que permitia TLS 1.0, TLS 1.1, TLS 1.2 e TLS 1.3.
+Utilizamos Nginx em Docker, com a rede experimental `tls-falha04` e a porta `9446` publicada exclusivamente em `127.0.0.1`. Executamos `testssl.sh` 3.2.5 em outro contêiner da mesma rede. Os arquivos [`nginx-fraco.conf`](nginx-fraco.conf) e [`nginx-seguro.conf`](nginx-seguro.conf) definem as duas configurações. O certificado público e a chave privada local correspondente foram montados somente para leitura. Mantivemos o servidor principal inalterado.
 
-Também foram habilitadas cifras CBC para demonstrar a diferença entre as configurações.
+A configuração experimental permite `TLSv1 TLSv1.1 TLSv1.2 TLSv1.3` e inclui suítes ECDHE-ECDSA com AES-CBC. Na correção, mantivemos:
 
-O Nginx experimental foi executado em um container Docker isolado, na rede `tls-falha04`, com a porta local `9446` publicada apenas em `127.0.0.1`.
+```nginx
+ssl_protocols TLSv1.3;
+ssl_conf_command Ciphersuites TLS_AES_128_GCM_SHA256:TLS_CHACHA20_POLY1305_SHA256;
+ssl_ecdh_curve X25519:secp256r1;
+```
 
-O `testssl.sh` 3.2.5 foi executado em outro container conectado à mesma rede Docker, utilizando `nginx-falha04:443` como destino.
+## 3. Comandos de execução e reteste
 
-O servidor principal permaneceu inalterado durante os testes.
+Executamos o procedimento no Git Bash, a partir da raiz da branch experimental. O arquivo local `caderno/falhas/04-tls-fraco/server.key` deve corresponder a `fullchain.crt` e não é versionado.
 
-## 3. Evidências e resultados iniciais
+```bash
+# Criar a rede experimental, caso ainda não exista
+docker network inspect tls-falha04 >/dev/null 2>&1 || docker network create tls-falha04
 
-Ferramenta: `testssl.sh 3.2.5`.
+# Limpar o contêiner experimental, caso exista
+docker rm -f nginx-falha04 >/dev/null 2>&1 || true
 
-Destino: `nginx-falha04:443` (rede Docker `tls-falha04`).
+# Iniciar a configuração vulnerável
+MSYS_NO_PATHCONV=1 docker run -d \
+  --name nginx-falha04 \
+  --network tls-falha04 \
+  -p 127.0.0.1:9446:443 \
+  --mount "type=bind,source=$(pwd -W)/caderno/falhas/04-tls-fraco,target=/etc/nginx/certs,readonly" \
+  --mount "type=bind,source=$(pwd -W)/caderno/falhas/04-tls-fraco/nginx-fraco.conf,target=/etc/nginx/conf.d/default.conf,readonly" \
+  nginx:stable-alpine
 
-Protocolos identificados:
+# Testar protocolos e cifras
+docker run --rm \
+  --network tls-falha04 \
+  ghcr.io/testssl/testssl.sh:3.2 \
+  --protocols --cipher-per-proto nginx-falha04:443
 
-- SSLv2: não oferecido.
-- SSLv3: não oferecido.
-- TLS 1.0: oferecido (obsoleto).
-- TLS 1.1: oferecido (obsoleto).
-- TLS 1.2: oferecido.
-- TLS 1.3: oferecido.
+# Substituir pela configuração corrigida
+docker rm -f nginx-falha04
 
-Cifras CBC identificadas:
+MSYS_NO_PATHCONV=1 docker run -d \
+  --name nginx-falha04 \
+  --network tls-falha04 \
+  -p 127.0.0.1:9446:443 \
+  --mount "type=bind,source=$(pwd -W)/caderno/falhas/04-tls-fraco,target=/etc/nginx/certs,readonly" \
+  --mount "type=bind,source=$(pwd -W)/caderno/falhas/04-tls-fraco/nginx-seguro.conf,target=/etc/nginx/conf.d/default.conf,readonly" \
+  nginx:stable-alpine
 
-- TLS 1.0: AES-128-CBC e AES-256-CBC.
-- TLS 1.1: AES-128-CBC e AES-256-CBC.
-- TLS 1.2: AES-128-CBC e AES-256-CBC.
+# Executar novamente a análise
+docker run --rm \
+  --network tls-falha04 \
+  ghcr.io/testssl/testssl.sh:3.2 \
+  --protocols --cipher-per-proto nginx-falha04:443
 
-O TLS 1.3 apresentou cifras AES-GCM e ChaCha20-Poly1305.
+# Encerrar o ambiente experimental
+docker rm -f nginx-falha04
+docker network rm tls-falha04
+```
 
-Conclusão: a configuração experimental permitiu protocolos antigos e cifras CBC.
+## 4. Evidências e resultados
 
-## 4. Correção
+| Protocolo | Configuração vulnerável | Configuração corrigida |
+|---|---|---|
+| SSLv2 / SSLv3 | Não oferecidos | — |
+| TLS 1.0 | Oferecido | Não oferecido |
+| TLS 1.1 | Oferecido | Não oferecido |
+| TLS 1.2 | Oferecido | Não oferecido |
+| TLS 1.3 | Oferecido | Oferecido |
+| CBC | AES-128-CBC e AES-256-CBC identificados nas versões legadas | Nenhuma identificada |
 
-A configuração do Nginx experimental foi substituída por uma configuração segura.
+Na varredura inicial, observamos AES-GCM e ChaCha20-Poly1305 para TLS 1.3. Na varredura corrigida, foram registradas somente `TLS_CHACHA20_POLY1305_SHA256` e `TLS_AES_128_GCM_SHA256`. A tabela consolida os resultados registrados das duas varreduras; as saídas integrais do scanner não integram os arquivos de evidência.
 
-Foram realizadas as seguintes alterações:
+## 5. Correção e reteste
 
-- Permitir exclusivamente TLS 1.3.
-- Utilizar `TLS_AES_128_GCM_SHA256`.
-- Utilizar `TLS_CHACHA20_POLY1305_SHA256`.
-- Configurar as curvas X25519 e secp256r1.
+Substituímos a configuração permissiva pela configuração segura e repetimos a análise no mesmo destino `nginx-falha04:443`. A correção restringiu a negociação ao TLS 1.3, com os grupos X25519 e secp256r1 e as duas suítes definidas pela Ficha 01. O reteste registrou a recusa de TLS 1.0, 1.1 e 1.2 e ausência de CBC.
 
-A configuração corrigida foi salva em `nginx-seguro.conf`.
+## 6. Conclusão
 
-## 5. Reteste
-
-Foi executada uma nova varredura com `testssl.sh 3.2.5`, utilizando o mesmo destino experimental: `nginx-falha04:443`, na rede Docker `tls-falha04`.
-
-Protocolos identificados:
-
-- TLS 1.0: não oferecido.
-- TLS 1.1: não oferecido.
-- TLS 1.2: não oferecido.
-- TLS 1.3: oferecido.
-
-Cifras identificadas:
-
-- `TLS_CHACHA20_POLY1305_SHA256`.
-- `TLS_AES_128_GCM_SHA256`.
-
-Nenhuma cifra CBC foi identificada.
-
-Resultado: a configuração corrigida aceitou exclusivamente TLS 1.3 e apresentou somente as cifras configuradas.
-
-## 6. Conclusão geral
-
-O experimento demonstrou que a configuração inicial permitia protocolos antigos e cifras CBC.
-
-Após a correção, o servidor experimental passou a aceitar exclusivamente TLS 1.3, utilizando cifras modernas.
-
-A comparação foi confirmada pelas duas varreduras realizadas com `testssl.sh 3.2.5`.
+Confirmamos que a configuração dos protocolos e cifras determina as possibilidades de negociação. TLS 1.0 e 1.1 são obsoletos; TLS 1.2, embora possa ser configurado com segurança em outros contextos, não atende à Ficha 01. A configuração corrigida respeita os requisitos do laboratório.
