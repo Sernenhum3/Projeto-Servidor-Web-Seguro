@@ -66,14 +66,7 @@ intermediaria-sem-pathlen-sem-keyusage.crt: OK
 
 Para testar a cadeia completa, foi utilizado o certificado da CA subordinada e a nova versão do certificado intermediário. A CA subordinada e as versões do certificado intermediário utilizam a mesma chave pública experimental; por isso, a assinatura da subordinada pôde ser verificada com a nova versão do certificado intermediário.
 
-Comando de validação:
-
-```bash
-openssl verify -verbose -show_chain \
-  -CAfile "$DIR/root-teste.crt" \
-  -untrusted "$DIR/cadeia-teste4-intermediarias.pem" \
-  "$DIR/servidor-subordinado.crt"
-```
+A validação reproduzida na seção 4 utilizou o pacote temporário com o certificado da CA subordinada e a nova versão da intermediária.
 
 Resultado:
 
