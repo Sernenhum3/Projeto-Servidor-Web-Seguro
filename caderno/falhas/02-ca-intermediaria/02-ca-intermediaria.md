@@ -138,7 +138,7 @@ cat "$DIR/subordinada-sem-pathlen.crt" "$DIR/intermediaria-sem-pathlen-sem-keyus
 openssl verify -verbose -show_chain -CAfile "$DIR/root-teste.crt" -untrusted "$DIR/cadeia-teste4-intermediarias.pem" "$DIR/servidor-subordinado.crt"
 ```
 
-Os resultados observados foram: aceitação no primeiro teste, erro 25 no teste com `pathLen:0`, erro 32 no cenário com `keyUsage` somente `cRLSign`, e aceitação nos cenários 3 e 4. O OpenSSL pode apresentar linhas adicionais de diagnóstico; os resultados principais devem corresponder aos registros acima.
+Os resultados observados foram: aceitação no primeiro teste; erro 25 ao validar a cadeia com `pathLen:0`; erros 79 (`invalid CA certificate`) e 32 (`key usage does not include certificate signing`) no cenário com `keyUsage` somente `cRLSign`; e aceitação nos cenários 3 e 4.
 
 ## 5. Comparação dos quatro cenários
 
