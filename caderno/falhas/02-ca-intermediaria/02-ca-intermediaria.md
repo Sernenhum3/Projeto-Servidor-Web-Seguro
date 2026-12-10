@@ -40,7 +40,7 @@ Conclusão: a extensão está presente, mas não autoriza a assinatura de certif
 
 ### Cenário 3 — Ausência completa da extensão keyUsage
 
-<badge> Pendente de execução </badge>
+**Pendente de execução.**
 
 Este cenário ainda precisa ser executado e validado no ambiente experimental. A configuração planejada remove a extensão `keyUsage` por completo, mantendo `CA:TRUE` e `pathLen:0`. Não há resultado confirmado a registrar nesta versão.
 
