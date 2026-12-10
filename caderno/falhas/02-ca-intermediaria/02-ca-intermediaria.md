@@ -27,7 +27,7 @@ Conclusão: sem `pathLen`, a intermediária não impõe um limite próprio para 
 
 ### Cenário 2 — keyUsage contendo somente cRLSign
 
-Foi emitido um certificado intermediário com `CA:TRUE`, `pathLen:1` e `keyUsage` contendo somente `cRLSign`, sem `keyCertSign`.
+Foi utilizado o certificado `intermediaria-keyusage-isolado.crt`, gerado a partir de `intermediaria-keyusage-isolado.ext`. Essa configuração mantém `CA:TRUE` e `pathLen:1`, mas define `keyUsage` somente como `cRLSign`, sem `keyCertSign`. O limite de profundidade permite a CA subordinada, isolando o efeito da ausência de `keyCertSign`.
 
 Resultado:
 
@@ -122,8 +122,11 @@ openssl verify -verbose -show_chain -CAfile "$DIR/root-teste.crt" -untrusted "$D
 cat "$DIR/subordinada-sem-pathlen.crt" "$DIR/intermediaria-com-pathlen.crt" > "$DIR/cadeia-teste1-limite.pem"
 openssl verify -verbose -show_chain -CAfile "$DIR/root-teste.crt" -untrusted "$DIR/cadeia-teste1-limite.pem" "$DIR/servidor-subordinado.crt"
 
-# Cenário 2: keyUsage somente cRLSign — erro 32
-cat "$DIR/subordinada-sem-pathlen.crt" "$DIR/intermediaria-sem-keycertsign.crt" > "$DIR/cadeia-teste2.pem"
+# Cenário 2: conferir CA:TRUE, pathLen:1 e somente cRLSign
+openssl x509 -in "$DIR/intermediaria-keyusage-isolado.crt" -noout -text | grep -E -A4 "Basic Constraints|Key Usage"
+
+# Validar a cadeia — deve falhar por ausência de keyCertSign (erro 32)
+cat "$DIR/subordinada-sem-pathlen.crt" "$DIR/intermediaria-keyusage-isolado.crt" > "$DIR/cadeia-teste2.pem"
 openssl verify -verbose -show_chain -CAfile "$DIR/root-teste.crt" -untrusted "$DIR/cadeia-teste2.pem" "$DIR/servidor-subordinado.crt"
 
 # Cenário 3: sem keyUsage — cadeia aceita
